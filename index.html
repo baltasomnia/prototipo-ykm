@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="googlebot" content="noindex, nofollow">
+<title>Madeira em autocaravana · protótipo Your Key</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-tab="planear">
+
+<div class="proto">Protótipo de teste feito para a Your Key Madeira. Não é o site oficial e os dados são de exemplo.</div>
+
+<header class="topo">
+  <a class="marca" href="https://www.yourkeymadeira.pt/" target="_blank" rel="noopener">
+    <img src="https://static.wixstatic.com/media/092bd2_b5fd0d525a564e56ad0cebe3c4940496~mv2.png/v1/fill/w_112,h_112,al_c,q_85/logo.png" alt="" width="44" height="44">
+    <span><b>Your Key</b><small>Madeira em autocaravana</small></span>
+  </a>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="planear" aria-selected="true">Planear</button>
+    <button role="tab" data-tab="mapa">Mapa</button>
+    <button role="tab" data-tab="explorar">Explorar a ilha</button>
+    <button role="tab" data-tab="aluguer">Alugar autocaravana</button>
+  </nav>
+</header>
+
+<main class="app">
+  <section class="painel" id="painel">
+
+    <!-- PLANEAR -->
+    <div class="vista" data-vista="planear">
+      <div class="hero">
+        <div class="hero-txt">
+          <p class="sobre">BEM VINDA(O) À MADEIRA</p>
+          <h1>A ilha ao seu ritmo, de autocaravana</h1>
+          <p>Diga-nos quantos dias tem e do que gosta. Nós sugerimos as bases, o tempo para cada sítio, onde há água, casas de banho e parques grátis, e onde dormir com conforto.</p>
+        </div>
+      </div>
+
+      <form id="form" class="cartao form" autocomplete="off">
+        <h2>Planeie a sua viagem</h2>
+        <div class="linha2">
+          <label>Chegada<input type="date" name="ini" required></label>
+          <label>Partida<input type="date" name="fim" required></label>
+        </div>
+        <div class="linha2">
+          <label>Adultos<input type="number" name="a" min="1" max="12" value="2"></label>
+          <label>Crianças<input type="number" name="c" min="0" max="10" value="0"></label>
+        </div>
+
+        <fieldset>
+          <legend>Do que gosta?</legend>
+          <div class="chips" id="chipsInt"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Ritmo</legend>
+          <div class="seg" id="segRitmo"></div>
+          <p class="nota" id="notaRitmo"></p>
+        </fieldset>
+
+        <fieldset>
+          <legend>A sua autocaravana</legend>
+          <div class="seg" id="segTam"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Quantas bases (sítios onde dorme)?</legend>
+          <div class="seg" id="segBases"></div>
+          <details class="manual">
+            <summary>Prefiro escolher eu as zonas</summary>
+            <div class="chips" id="chipsZonas"></div>
+            <p class="nota">Se escolher zonas aqui, o número de bases acima é ignorado.</p>
+          </details>
+        </fieldset>
+
+        <label class="check"><input type="checkbox" name="ps"> Incluir Porto Santo <small>(ferry a partir do Funchal, cerca de 2h30)</small></label>
+
+        <button class="btn ouro grande" type="submit">Criar o meu plano</button>
+        <p class="nota centro">Na Madeira não há parques de autocaravanas. Para dormir sugerimos sempre um alojamento; os parques do mapa servem para estacionar durante o dia.</p>
+      </form>
+
+      <div id="plano"></div>
+    </div>
+
+    <!-- MAPA -->
+    <div class="vista" data-vista="mapa" hidden>
+      <div class="cartao">
+        <h2>Mapa para autocaravanas</h2>
+        <p>Água potável, casas de banho, duches e balneários, parques grátis e os alojamentos Your Key. Escolha o que quer ver.</p>
+        <div id="camadas" class="camadas"></div>
+        <label class="check"><input type="checkbox" id="so24"> Casas de banho e duches: só os abertos 24 horas ou até tarde</label>
+        <label class="check"><input type="checkbox" id="soCabe" checked> Parques: só onde cabe a minha autocaravana</label>
+        <p class="nota">Os parques servem para estacionar de dia. Para pernoitar, reserve um dos alojamentos.</p>
+      </div>
+      <div class="cartao legenda" id="legenda"></div>
+    </div>
+
+    <!-- EXPLORAR -->
+    <div class="vista" data-vista="explorar" hidden>
+      <div class="cartao">
+        <h2>Explorar a ilha</h2>
+        <p id="explorarIntro"></p>
+      </div>
+      <div id="zonas"></div>
+    </div>
+
+    <!-- ALUGUER -->
+    <div class="vista" data-vista="aluguer" hidden>
+      <div class="cartao">
+        <h2>Alugar uma autocaravana</h2>
+        <p>Trabalhamos com uma rent-a-car parceira na ilha. Escolha o tipo, diga-nos as datas e enviamos o orçamento.</p>
+        <p class="nota">Modelos e preços de exemplo, só para este protótipo.</p>
+      </div>
+      <div id="frota" class="frota"></div>
+      <form id="orc" class="cartao form" autocomplete="off">
+        <h2>Pedir orçamento</h2>
+        <label>Tipo<select name="tipo" id="orcTipo"></select></label>
+        <div class="linha2">
+          <label>Levantar<input type="date" name="ini" required></label>
+          <label>Entregar<input type="date" name="fim" required></label>
+        </div>
+        <div class="linha2">
+          <label>Pessoas<input type="number" name="p" min="1" max="8" value="2"></label>
+          <label>Onde levantar<select name="onde"><option>Aeroporto da Madeira</option><option>Funchal</option><option>Porto do Funchal</option></select></label>
+        </div>
+        <label>Notas<textarea name="notas" rows="2" placeholder="Cadeira de criança, bicicletas, chegada tarde..."></textarea></label>
+        <label class="check"><input type="checkbox" name="link" checked> Juntar o link do meu plano</label>
+        <div class="linha2">
+          <button class="btn ouro" type="submit" data-via="wa">Pedir por WhatsApp</button>
+          <button class="btn" type="submit" data-via="mail">Pedir por email</button>
+        </div>
+      </form>
+    </div>
+
+    <footer class="rodape">
+      <p><b>Your Key Madeira</b> · info@yourkeymadeira.pt · +351 927 560 168</p>
+      <p class="nota">Mapa e pontos: © colaboradores do OpenStreetMap (ODbL). Tempos de estrada: OSRM. Alojamentos e dicas: Your Key Madeira.</p>
+    </footer>
+  </section>
+
+  <section class="mapa-wrap" id="mapaWrap">
+    <div id="map" aria-label="Mapa da Madeira"></div>
+    <button class="btn fechar-mapa" id="fecharMapa" type="button">Voltar</button>
+  </section>
+</main>
+
+<button class="fab" id="fab" type="button">Ver mapa</button>
+
+<dialog id="dlgPartilha">
+  <form method="dialog" class="dlg">
+    <h2>Levar o plano para o telemóvel</h2>
+    <p>Aponte a câmara do telemóvel ao código, ou copie o link. O plano vai todo dentro do link, sem contas nem registos.</p>
+    <div id="qr" class="qr"></div>
+    <input id="linkPlano" readonly>
+    <div class="linha2">
+      <button class="btn ouro" type="button" id="copiar">Copiar link</button>
+      <button class="btn" value="ok">Fechar</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
