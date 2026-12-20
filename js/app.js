@@ -461,15 +461,14 @@
   const gIr = c => 'https://www.google.com/maps/dir/?api=1&' + new URLSearchParams({ destination: ondeG(c), travelmode: 'driving' });
   const btnG = (c, cls = 'btn peq') => `<a class="${cls} gmaps" href="${gIr(c)}" target="_blank" rel="noopener">🧭 Google Maps</a>`;
   const pX = x => ({ lat: x[0], lng: x[1] });
-  // percurso do dia: da casa onde acordou, pelos sítios por ordem, até onde dorme (ou ao aeroporto no último dia)
+  // percurso do dia: parte sempre de onde a pessoa estiver (o Google usa a localização dela),
+  // passa pelos sítios por ordem e acaba onde dorme (ou no aeroporto no último dia)
   function rotaGoogle(m, bi) {
     const b = S.B[bi], pts = b.d[m.di].map(id => POI[id]);
     if (!pts.length) return '';
     const ilha = emPS(pts[0]), ult = m.tipo.includes('artida');
-    const acorda = m.k === 0 ? AEROPORTO : m.di === 0 ? ref2(S.B[bi - 1]) : ref2(b);
     const dorme = ult ? AEROPORTO : ref2(b);
     const q = new URLSearchParams({ api: '1', travelmode: 'driving' });
-    if (emPS(acorda) === ilha) q.set('origin', ondeG(acorda)); // no dia do ferry parte de onde estiver
     const fim = emPS(dorme) === ilha ? dorme : pts.pop();
     q.set('destination', ondeG(fim));
     if (pts.length) q.set('waypoints', pts.slice(0, 9).map(ondeG).join('|'));
