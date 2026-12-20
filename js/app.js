@@ -698,6 +698,13 @@
     renderFormulario();
   }
 
+  function abrirLimpar() {
+    const d = $('#dlgLimpar');
+    d.querySelector('.apagar-plano').hidden = !S;
+    d.querySelector('[name=apagar]').checked = false;
+    d.returnValue = '';
+    d.showModal();
+  }
   function limparFormulario() {
     const f = $('#form'), [ini, fim] = datasIniciais();
     f.reset(); // volta aos valores do HTML: 2 adultos, 0 crianças, 7 h, sem Porto Santo, com aluguer, sem orçamento
@@ -877,6 +884,10 @@
       ${orc ? `<div class="medidor" title="estimativa / orçamento"><i class="${c.total > orc ? 'mais' : ''}" style="width:${Math.min(100, Math.round(c.total / orc * 100))}%"></i></div>
         <p class="nota">${c.total > orc ? `Passa ${eur(c.total - orc)} do orçamento. Abaixo estão algumas formas de poupar.` : `Cabe no orçamento e sobram ${eur(orc - c.total)}.`}</p>` : ''}
       ${sug.length ? `<h4>Sugestões para melhorar</h4><ul class="sugestoes">${sug.map(x => `<li><span>${x.g}</span><div><p>${esc(x.t)}</p>${x.b ? botao(x.b) : ''}</div></li>`).join('')}</ul>` : ''}
+      <div class="recomecar">
+        <p>Não gosta deste valor? Mude as preferências ou comece de novo com as opções limpas.</p>
+        <div class="botoes"><button class="btn peq" data-acao="editar">Mudar preferências</button><button class="btn peq" data-acao="limparOpcoes">↺ Limpar as opções</button></div>
+      </div>
       <p class="nota peq">Valores de exemplo para o protótipo. O alojamento usa o preço "desde" de cada casa e a autocaravana os preços da secção Alugar.</p>
     </div>`;
   }
@@ -1208,6 +1219,7 @@
       case 'tam': S.t = UI.t = +el.dataset.t; renderFormulario(); construirCamadas(); atualizar(); toast(`Autocaravana: ${TAMANHOS[S.t].l}.`); break;
       case 'partilhar': partilhar(); break;
       case 'imprimir': window.print(); break;
+      case 'limparOpcoes': abrirLimpar(); break;
       case 'editar': preencherFormulario(); $('#form').hidden = false; $('#form').scrollIntoView({ behavior: 'smooth' }); break;
       case 'novo': apagarPlano(); break;
       case 'irAluguer': irPara('aluguer'); break;
@@ -1278,13 +1290,7 @@
     try { await navigator.clipboard.writeText($('#linkPlano').value); toast('Link copiado.'); }
     catch (e) { $('#linkPlano').select(); document.execCommand('copy'); toast('Link copiado.'); }
   });
-  $('#limparForm').addEventListener('click', () => {
-    const d = $('#dlgLimpar');
-    d.querySelector('.apagar-plano').hidden = !S;
-    d.querySelector('[name=apagar]').checked = false;
-    d.returnValue = '';
-    d.showModal();
-  });
+  $('#limparForm').addEventListener('click', abrirLimpar);
   $('#dlgLimpar').addEventListener('close', () => {
     const d = $('#dlgLimpar');
     if (d.returnValue !== 'sim') return;
@@ -1292,6 +1298,7 @@
     limparFormulario();
     if (apagar) apagarPlano();
     if (!S) { construirCamadas(); renderAluguer(); }
+    $('#form').hidden = false; // com plano o formulário está escondido; vindo do quadro dos custos mostra-se limpo
     $('#form').scrollIntoView({ behavior: 'smooth', block: 'start' });
     toast(apagar ? 'Opções limpas e plano apagado.' : S ? 'Opções limpas. O plano fica como estava até criar outro.' : 'Opções limpas.');
   });
