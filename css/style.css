@@ -330,3 +330,7 @@ dialog::backdrop{background:rgba(11,50,58,.55)}
   .filtro-dias button{min-height:40px}
 }
 @media print{.ver-dia,.filtro-dias{display:none!important}}
+
+/* botao de centrar o mapa, ao estilo do zoom */
+.leaflet-bar.centrar a{display:grid;place-items:center;color:var(--yk-900)}
+@media (max-width:860px),(pointer:coarse){.leaflet-bar a{width:40px!important;height:40px!important;line-height:40px!important}}

@@ -289,7 +289,78 @@
   }
   function usoDia(Z, its) { return its.reduce((a, id) => a + POI[id].h, 0) + rotaH(Z, its, Z); }
 
-  function ordenarDia(Z, its) {
+  // ---------- ordem do dia: menos estrada, almoço à hora certa, nascer e pôr do sol no sítio certo ----------
+  const hm = s => +s.slice(0, 2) * 60 + +s.slice(3, 5);
+  const ALMOCO = '·almoço';
+  // de onde sai e onde acaba o dia, para os tempos (o aeroporto não está na tabela: Machico fica a 10 minutos)
+  function pontasDia(m) {
+    const b = S.B[m.bi];
+    let sai = m.k === 0 ? 'Zle' : m.di === 0 ? 'Z' + S.B[m.bi - 1].z : 'Z' + b.z;
+    const ferry = (sai === 'Zps') !== (b.z === 'ps');
+    if (ferry) sai = 'Z' + b.z; // no dia do ferry os sítios começam no porto da outra ilha
+    return { sai, fim: m.tipo.includes('artida') ? 'Zle' : 'Z' + b.z, t0: (m.k === 0 ? 14 * 60 : 9 * 60) + (ferry ? FERRY_H * 60 : 0) };
+  }
+  // custo de uma sequência (ids e ALMOCO): minutos de estrada mais castigos por horas mal postas
+  function simular(m, seq, P, nas, por) {
+    let t = P.t0, cur = P.sai, custo = 0, almocou = false;
+    const ultimo = seq.reduce((u, x, i) => (x === ALMOCO ? u : i), -1);
+    seq.forEach((id, j) => {
+      if (id === ALMOCO) { custo += Math.max(0, 12 * 60 - t) + Math.max(0, t - 14 * 60); t += ALMOCO_H * 60; almocou = true; return; }
+      const p = POI[id], d = tv(cur, id) ?? 0;
+      custo += d; t += d;
+      if (p.m === 'nascer') { if (j === 0) t = nas; else custo += 600; }
+      if (p.m === 'por') { t = Math.max(t, por - Math.min(p.h * 60, 45)); custo += Math.max(0, t - por) * 2 + (j < ultimo ? 600 : 0); }
+      if (p.m === 'manha' && (almocou || t > 13 * 60)) custo += 30;
+      if (p.m === 'tarde' && ((m.almoco && !almocou) || t < 12 * 60)) custo += 30;
+      t += p.h * 60; cur = id;
+    });
+    const d = tv(cur, P.fim) ?? 0;
+    custo += d; t += d;
+    if (refs().includes('j') && t > 20.5 * 60) custo += (t - 20.5 * 60) / 2; // chegar a casa a tempo de jantar
+    return custo;
+  }
+  // o melhor sítio para o almoço numa ordem dada: [custo, posição]
+  function custoOrdem(m, ordem, P, nas, por) {
+    if (!m.almoco) return [simular(m, ordem, P, nas, por), -1];
+    let best = [Infinity, ordem.length];
+    for (let s = 0; s <= ordem.length; s++) {
+      const seq = ordem.slice(); seq.splice(s, 0, ALMOCO);
+      const c = simular(m, seq, P, nas, por);
+      if (c < best[0] - 1e-9) best = [c, s];
+    }
+    return best;
+  }
+  function contextoDia(m) {
+    const [nas, por] = sol(m.data, ref2(S.B[m.bi])).map(hm);
+    return [pontasDia(m), nas, por];
+  }
+  function posAlmoco(m, its) { const [P, nas, por] = contextoDia(m); return custoOrdem(m, its, P, nas, por)[1]; }
+  function ordenarDia(bi, di, its) {
+    const m = metasDias().find(x => x.bi === bi && x.di === di);
+    if (!m || its.length < 2) return its.slice();
+    const [P, nas, por] = contextoDia(m);
+    let melhor = ordemInicial(P.sai, its), mc = custoOrdem(m, melhor, P, nas, por)[0];
+    const prova = o => { const c = custoOrdem(m, o, P, nas, por)[0]; if (c < mc - 1e-9) { mc = c; melhor = o.slice(); return true; } return false; };
+    if (its.length <= 7) {
+      // todas as ordens (até 5040), começando pela ordem simples
+      const a = melhor.slice(), n = a.length, c = new Array(n).fill(0);
+      let i = 0;
+      while (i < n) {
+        if (c[i] < i) { const k = i % 2 ? c[i] : 0; [a[k], a[i]] = [a[i], a[k]]; prova(a); c[i]++; i = 0; } else { c[i] = 0; i++; }
+      }
+    } else {
+      // dias muito cheios: vira troços da ordem enquanto houver ganho (2-opt)
+      for (let ganhou = true; ganhou;) {
+        ganhou = false;
+        for (let i = 0; i < melhor.length - 1; i++) for (let j = i + 1; j < melhor.length; j++) {
+          const o = [...melhor.slice(0, i), ...melhor.slice(i, j + 1).reverse(), ...melhor.slice(j + 1)];
+          if (prova(o)) ganhou = true;
+        }
+      }
+    }
+    return melhor;
+  }
+  function ordemInicial(Z, its) {
     const resto = its.slice(), ord = []; let cur = Z;
     while (resto.length) {
       resto.sort((a, b) => (tv(cur, a) ?? 999) - (tv(cur, b) ?? 999));
@@ -301,7 +372,9 @@
   }
 
   // ninguém vê o nascer do sol no dia em que chega, nem o pôr do sol no dia em que parte
-  const podeNoDia = (m, id) => !((m.k === 0 && POI[id].m === 'nascer') || (m.tipo.includes('artida') && POI[id].m === 'por'));
+  // e só há um nascer e um pôr do sol por dia
+  const podeNoDia = (m, id, its) => !((m.k === 0 && POI[id].m === 'nascer') || (m.tipo.includes('artida') && POI[id].m === 'por'))
+    && !((POI[id].m === 'nascer' || POI[id].m === 'por') && its.some(x => POI[x].m === POI[id].m));
 
   function encher(bi, lista) {
     const b = S.B[bi], Z = 'Z' + b.z, metas = metasDias().filter(m => m.bi === bi);
@@ -311,11 +384,11 @@
       let best = -1, bc = Infinity;
       metas.forEach((m, i) => {
         const c = custoNoDia(Z, b.d[i], id);
-        if (podeNoDia(m, id) && uso[i] + c <= m.orc + 0.3 && c < bc - 1e-9) { best = i; bc = c; }
+        if (podeNoDia(m, id, b.d[i]) && uso[i] + c <= m.orc + 0.3 && c < bc - 1e-9) { best = i; bc = c; }
       });
       if (best < 0) b.x.push(id); else { b.d[best].push(id); uso[best] += bc; }
     }
-    b.d = b.d.map(its => ordenarDia(Z, its));
+    b.d = b.d.map((its, di) => ordenarDia(bi, di, its));
   }
 
   // tenta pôr os "mais sítios" de uma base nos dias com tempo livre, sem mexer no resto
@@ -326,9 +399,9 @@
       let best = -1, bc = Infinity;
       metas.forEach((m, i) => {
         const c = custoNoDia(Z, b.d[i], id);
-        if (podeNoDia(m, id) && usoDia(Z, b.d[i]) + c <= m.orc + 0.3 && c < bc) { best = i; bc = c; }
+        if (podeNoDia(m, id, b.d[i]) && usoDia(Z, b.d[i]) + c <= m.orc + 0.3 && c < bc) { best = i; bc = c; }
       });
-      if (best < 0) fica.push(id); else b.d[best] = ordenarDia(Z, [...b.d[best], id]);
+      if (best < 0) fica.push(id); else b.d[best] = ordenarDia(bi, best, [...b.d[best], id]);
     }
     b.x = fica;
   }
@@ -423,7 +496,19 @@
   }
 
   // ---------- mapa ----------
-  const map = L.map('map', { zoomControl: true }).setView([32.76, -16.97], 10);
+  // o mapa fica preso ao arquipélago (Madeira, Porto Santo e Desertas)
+  const map = L.map('map', { zoomControl: true, minZoom: 9, maxBounds: [[32.25, -17.75], [33.3, -15.95]], maxBoundsViscosity: 1 }).setView([32.76, -16.97], 10);
+  const Centrar = L.Control.extend({
+    options: { position: 'topleft' },
+    onAdd() {
+      const div = L.DomUtil.create('div', 'leaflet-bar centrar');
+      div.innerHTML = '<a href="#" role="button" title="Centrar na Madeira" aria-label="Centrar na Madeira"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></svg></a>';
+      L.DomEvent.disableClickPropagation(div);
+      L.DomEvent.on(div.firstChild, 'click', e => { L.DomEvent.preventDefault(e); map.fitBounds([[32.63, -17.27], [32.87, -16.66]], { animate: true }); });
+      return div;
+    },
+  });
+  new Centrar().addTo(map);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19,
   }).addTo(map);
@@ -632,7 +717,7 @@
     const m = UI.diaMapa != null ? metas[UI.diaMapa] : null, r = m && urlRotaGoogle(m, m.bi);
     el.innerHTML = `<div class="dias">${[{ k: '', l: 'Todos os dias' }, ...metas.map(x => ({ k: x.k, l: `Dia ${x.k + 1}`, t: dia(x.data) }))]
       .map(x => `<button type="button" data-diamapa="${x.k}" aria-pressed="${String(x.k === '' ? UI.diaMapa == null : UI.diaMapa === x.k)}"${x.t ? ` title="${esc(x.t)}"` : ''}>${x.l}</button>`).join('')}</div>`
-      + (m ? `<div class="dia-info"><b>Dia ${m.k + 1}</b> · ${esc(dia(m.data))}${m.tipo ? ` · ${esc(m.tipo)}` : ''}${r ? ` <a class="btn peq" href="${r.url}" target="_blank" rel="noopener">🗺️ Google Maps</a>` : ''}</div>` : '');
+      + (m ? `<div class="dia-info"><b>Dia ${m.k + 1}</b> · ${esc(dia(m.data))}${m.tipo ? ` · ${esc(m.tipo)}` : ''}<span id="estradaDia" class="nota"></span>${r ? ` <a class="btn peq" href="${r.url}" target="_blank" rel="noopener">🗺️ Google Maps</a>` : ''}</div>` : '');
     const sel = el.querySelector('[aria-pressed=true]');
     if (sel) sel.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
@@ -662,10 +747,39 @@
       if (x.k === 'a') linha.splice(x.pos, 0, a);
       pts.push([a.lat, a.lng]);
     });
-    const traco = [sai, ...linha, dorme].map(c => [c.lat, c.lng]);
-    camadaPlano.addLayer(L.polyline(traco, { color: '#0B323A', weight: 3, opacity: .55, dashArray: '6 8' }));
-    pts.push(...traco);
+    const seq = [sai, ...linha, dorme];
+    pts.push(...seq.map(c => [c.lat, c.lng]));
     if (ajustar) map.fitBounds(pts, { paddingTopLeft: [30, 110], paddingBottomRight: [30, 30], maxZoom: 14, animate: false });
+    desenharEstrada(seq, m.k);
+  }
+  // o percurso pela estrada vem do OSRM, um troço por ilha (o ferry não tem estrada)
+  const cacheEstrada = {};
+  async function estrada(pontos) {
+    const coords = pontos.map(p => `${p.lng.toFixed(5)},${p.lat.toFixed(5)}`).join(';');
+    if (cacheEstrada[coords]) return cacheEstrada[coords];
+    const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`);
+    const j = await r.json();
+    if (j.code !== 'Ok' || !j.routes || !j.routes[0]) throw new Error('sem percurso');
+    return (cacheEstrada[coords] = { linha: j.routes[0].geometry.coordinates.map(c => [c[1], c[0]]), min: j.routes[0].duration / 60 });
+  }
+  async function desenharEstrada(seq, k) {
+    const vez = (desenharEstrada.vez = (desenharEstrada.vez || 0) + 1);
+    const info = $('#estradaDia');
+    if (info) info.textContent = 'a calcular o percurso…';
+    const trocos = [];
+    seq.forEach((p, i) => { if (!i || emPS(p) !== emPS(seq[i - 1])) trocos.push([p]); else trocos.at(-1).push(p); });
+    try {
+      const rs = await Promise.all(trocos.filter(t => t.length > 1).map(estrada));
+      if (vez !== desenharEstrada.vez || UI.diaMapa !== k) return; // entretanto escolheu outro dia
+      rs.forEach(r => {
+        camadaPlano.addLayer(L.polyline(r.linha, { color: '#fff', weight: 8, opacity: .9, interactive: false }));
+        camadaPlano.addLayer(L.polyline(r.linha, { color: '#0B323A', weight: 4, opacity: .85, interactive: false }));
+      });
+      const min = rs.reduce((a, r) => a + r.min, 0) * TAMANHOS[tamanho()].f;
+      if (info) info.textContent = `🚐 ${fmtH(min / 60)} de estrada`;
+    } catch (e) {
+      if (vez === desenharEstrada.vez && info) info.textContent = 'sem ligação para desenhar o percurso';
+    }
   }
   function popRefeicao(k, a) {
     return `<h4>${REF[k].g} ${REF[k].l}: ${esc(a.n)}</h4>${a.s ? `<p>${esc(a.s)}</p>` : ''}${a.yk ? '<p><span class="selo cinza">Dica Your Key</span></p>' : ''}${a.hor ? `<p class="nota">${esc(fmtHorario(a.hor))}</p>` : ''}<div class="pop-acoes">${btnG(a)}</div>`;
@@ -905,9 +1019,7 @@
     const acorda = m.k === 0 ? null : m.di === 0 ? ref2(S.B[bi - 1]) : ref2(b);
     if (R.includes('p') && acorda) out.push({ k: 'p', pos: -1, c: acorda, de: 'da casa' });
     if (m.almoco) {
-      let pos = its.findIndex(id => POI[id].m === 'tarde' || POI[id].m === 'por');
-      if (pos < 0) pos = its.length;
-      if (pos === 0 && its.length > 1) pos = 1; // almoçar logo a seguir ao pequeno-almoço não faz sentido
+      const pos = its.length ? posAlmoco(m, its) : 0; // a hora do almoço manda: entre o meio-dia e as duas
       const viz = its[pos - 1] || its[pos];
       out.push({ k: 'a', pos, c: viz ? POI[viz] : ref2(b), de: viz ? `de ${POI[viz].n}` : 'da casa' });
     }
@@ -1235,7 +1347,7 @@
         const [nb, nd] = el.value.split('.').map(Number);
         if (a === 'mover') S.B[bi].d[di] = S.B[bi].d[di].filter(x => x !== id);
         else S.B.forEach(b => (b.x = b.x.filter(x => x !== id)));
-        S.B[nb].d[nd] = ordenarDia('Z' + S.B[nb].z, [...S.B[nb].d[nd], id]);
+        S.B[nb].d[nd] = ordenarDia(nb, nd, [...S.B[nb].d[nd], id]);
         atualizar(); break;
       }
       case 'tirar': S.B[bi].d[di] = S.B[bi].d[di].filter(x => x !== id); S.B[bi].x.unshift(id); atualizar(); break;
@@ -1255,7 +1367,7 @@
       case 'addPoi': adicionarPoi(id); break;
       case 'porAqui': {
         S.B.forEach(b => { b.x = b.x.filter(x => x !== id); b.d = b.d.map(d => d.filter(x => x !== id)); });
-        S.B[bi].d[di] = ordenarDia('Z' + S.B[bi].z, [...S.B[bi].d[di], id]);
+        S.B[bi].d[di] = ordenarDia(bi, di, [...S.B[bi].d[di], id]);
         atualizar(); toast(`${POI[id].n} entrou no dia.`); break;
       }
       case 'porBaseZ': replanear([...S.B.map(b => b.z), el.dataset.z]); toast('Base acrescentada. Os dias foram redistribuídos.'); break;
