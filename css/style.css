@@ -237,3 +237,48 @@ dialog::backdrop{background:rgba(11,50,58,.55)}
 .imprevistos a{color:var(--yk-600);font-weight:600}
 @media print{.planob,.sugestoes .btn,.orcamento{display:none}}
 .planob li .btn{white-space:nowrap;flex:none}
+
+/* barra das horas por dia */
+.barra-horas{background:#fff;border:1px solid var(--linha);border-radius:12px;padding:.6rem .8rem .4rem}
+.barra-horas output{display:block;font-size:.95rem;color:var(--tinta)}
+.barra-horas output b{font-size:1.35rem;color:var(--yk-900)}
+.form .barra-horas input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:2.2rem;margin:.2rem 0 0;padding:0;border:0;background:transparent;cursor:pointer;touch-action:pan-y}
+.barra-horas input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(to right,var(--yk-900) var(--p,30%),var(--linha) var(--p,30%))}
+.barra-horas input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(to right,var(--yk-900) var(--p,30%),var(--linha) var(--p,30%))}
+.barra-horas input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--ouro);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.barra-horas input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--ouro);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.barra-horas input[type=range]:focus-visible{outline:2px solid var(--ouro);outline-offset:2px}
+.barra-horas .marcas{display:flex;justify-content:space-between;font-size:.72rem;color:var(--suave)}
+
+/* telemóvel: as datas não saem do ecrã, os separadores cabem e os botões têm tamanho de dedo */
+.linha2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.form input[type=date]{min-width:0}
+@media (max-width:860px){
+  .tabs{justify-content:space-between}
+  .tabs button{padding:.55rem .5rem;flex:1}
+}
+@media (max-width:520px){ .tabs .longo{display:none} }
+@media (max-width:860px),(pointer:coarse){
+  .btn.peq,.btn.link,.ctrl button,.ctrl select,.mais li select,.trocar select,.planob li .btn{min-height:40px}
+  .ctrl button{min-width:40px}
+  .ctrl{gap:.4rem}
+  .noites button{width:2.5rem;height:2.5rem}
+  .chip{min-height:40px}
+  .seg button{min-height:44px}
+}
+
+/* Google Maps */
+.ctrl a.g-item{font:600 .78rem Assistant,sans-serif;border:1px solid var(--linha);background:#fff;border-radius:7px;padding:.2rem .45rem;color:var(--yk-600);text-decoration:none;display:inline-flex;align-items:center}
+.rota-g{margin-top:.5rem;width:100%;border-color:var(--yk-600);color:var(--yk-600)}
+.rota-g small{font-weight:400;margin-left:.2rem}
+@media (max-width:860px),(pointer:coarse){ .ctrl a.g-item{min-height:40px} }
+@media print{.g-item,.rota-g,.gmaps{display:none}}
+
+/* ecrãs estreitos: a hora vai para baixo do nome e os controlos ficam em duas linhas */
+@media (max-width:480px){
+  .item .ord{grid-row:span 4}
+  .item .h{grid-column:2 / span 2}
+  .ctrl select{flex:1 1 6rem;min-width:0}
+  .ctrl a.g-item{flex:1 1 auto;justify-content:center}
+}
+.rota-g{flex-wrap:wrap;text-align:center}

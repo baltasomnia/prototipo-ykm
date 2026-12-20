@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
-<link rel="stylesheet" href="css/style.css?v=2">
+<link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body data-tab="planear">
 
@@ -25,8 +25,8 @@
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="planear" aria-selected="true">Planear</button>
     <button role="tab" data-tab="mapa">Mapa</button>
-    <button role="tab" data-tab="explorar">Explorar a ilha</button>
-    <button role="tab" data-tab="aluguer">Alugar autocaravana</button>
+    <button role="tab" data-tab="explorar">Explorar<span class="longo"> a ilha</span></button>
+    <button role="tab" data-tab="aluguer">Alugar<span class="longo"> autocaravana</span></button>
   </nav>
 </header>
 
@@ -60,8 +60,12 @@
         </fieldset>
 
         <fieldset>
-          <legend>Ritmo</legend>
-          <div class="seg" id="segRitmo"></div>
+          <legend>Quantas horas por dia quer passear?</legend>
+          <div class="barra-horas">
+            <output id="horasTxt" for="horas"></output>
+            <input type="range" name="h" id="horas" min="3" max="16" step="1" value="7" aria-label="Horas por dia a passear">
+            <div class="marcas" aria-hidden="true"><span>3 h</span><span>16 h</span></div>
+          </div>
           <p class="nota" id="notaRitmo"></p>
         </fieldset>
 
@@ -180,6 +184,6 @@
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="js/data.js?v=2"></script>
-<script src="js/app.js?v=3"></script>
+<script src="js/app.js?v=5"></script>
 </body>
 </html>

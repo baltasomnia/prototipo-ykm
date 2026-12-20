@@ -20,11 +20,18 @@
     { k: 'gastronomia', l: 'Comida e vinho', g: '🍷', c: 'g' },
     { k: 'criancas', l: 'Com crianças', g: '🧒', c: 'k' },
   ];
-  const RITMOS = [
-    { l: 'Calmo', d: '5 h por dia', h: 5 },
-    { l: 'Normal', d: '7 h por dia', h: 7 },
-    { l: 'Intenso', d: '9 h por dia', h: 9 },
-  ];
+  // ritmo = horas por dia a passear, de 3 a 16 (com 8 h de sono). Links antigos guardavam 0, 1 ou 2.
+  const horas = r => (r >= 3 ? Math.min(16, r) : [5, 7, 9][r] ?? 7);
+  const nomeRitmo = r => { const h = horas(r); return h <= 5 ? 'calmo' : h <= 8 ? 'normal' : h <= 11 ? 'intenso' : 'muito intenso'; };
+  const NOITE_H = 1.5; // depois do pôr do sol ainda dá para um sítio na vila ou na cidade
+  function luzH(isoDia, lat = 32.65) {
+    const d0 = parseISO(isoDia), doy = Math.floor((d0 - Date.UTC(d0.getUTCFullYear(), 0, 1)) / DIA_MS) + 1;
+    const g = 2 * Math.PI / 365 * (doy - 1), r = Math.PI / 180;
+    const dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+    return 2 * Math.acos(Math.cos(90.833 * r) / (Math.cos(lat * r) * Math.cos(dec)) - Math.tan(lat * r) * Math.tan(dec)) / r / 15;
+  }
+  // horas que contam para sítios num dia: as escolhidas, sem passar da luz do dia mais um bocado à noite
+  const hEf = (r, isoDia) => Math.min(horas(r), luzH(isoDia) + NOITE_H);
   const TAMANHOS = [
     { l: 'Campervan', d: 'até 6 m', f: 1.1, cabe: 'cabe uma campervan' },
     { l: 'Perfilada', d: '6 a 7,5 m', f: 1.2, cabe: 'cabe uma autocaravana até 7,5 m' },
@@ -46,7 +53,7 @@
 
   // ---------- estado ----------
   let S = null; // o plano
-  const UI = { i: new Set(['natureza', 'miradouros', 'praias']), r: 1, t: 0, nb: 0, zs: new Set(), tab: 'planear' };
+  const UI = { i: new Set(['natureza', 'miradouros', 'praias']), r: 7, t: 0, nb: 0, zs: new Set(), tab: 'planear' };
 
   // ---------- utilidades ----------
   const DIA_MS = 864e5;
@@ -179,7 +186,7 @@
     return ord;
   }
   // noites por base conforme o ritmo: calmo muda pouco, intenso muda mais
-  function basesSugeridas(nMad, r) { const porBase = [4, 3, 2.3][r] ?? 3; return Math.max(1, Math.min(5, nMad, Math.round(nMad / porBase))); }
+  function basesSugeridas(nMad, r) { const porBase = Math.max(2, 20 / horas(r)); return Math.max(1, Math.min(5, nMad, Math.round(nMad / porBase))); }
 
   function necessidade(z, ids) {
     let h = 0;
@@ -211,7 +218,7 @@
     for (const z of zs) porBase[z].sort((a, b) => b.w - a.w || a.p.h - b.p.h);
 
     // noites: o mínimo para cada base e depois onde faltam mais dias
-    const hDia = RITMOS[P.r].h;
+    const hDia = hEf(P.r, P.s);
     const nec = Object.fromEntries(zs.map(z => [z, necessidade(z, porBase[z].map(x => x.p.id)) / hDia]));
     // cada base fica com pelo menos ~60% da sua parte, para não haver bases de uma noite só
     const nbMad = zs.filter(z => z !== 'ps').length, minimo = Math.max(1, Math.round(nMad / nbMad * 0.6));
@@ -242,9 +249,10 @@
   function totalNoites() { return S.B.reduce((a, b) => a + b.n, 0); }
 
   function metasDias() {
-    const out = []; let k = 0; const hDia = RITMOS[S.r].h;
+    const out = []; let k = 0;
     S.B.forEach((b, bi) => {
       b.d.forEach((_, di) => {
+        const hDia = hEf(S.r, addDias(S.s, k));
         const ult = bi === S.B.length - 1 && di === b.d.length - 1;
         let tipo = '', orc = hDia, viagem = 0;
         if (k === 0) { tipo = 'Chegada'; orc = hDia * 0.5; }
@@ -369,7 +377,7 @@
     const ok = id => !!POI[id];
     const lista = s => (s ? s.split('.').filter(ok) : []);
     return {
-      v: 1, s: o.s, a: +o.a || 2, c: +o.c || 0, r: +o.r || 0, t: +o.t || 0, ps: !!o.ps, nb: +o.nb || 0, o: +o.o || 0, al: o.al == null ? true : !!o.al,
+      v: 1, s: o.s, a: +o.a || 2, c: +o.c || 0, r: horas(o.r == null ? 1 : +o.r), t: +o.t || 0, ps: !!o.ps, nb: +o.nb || 0, o: +o.o || 0, al: o.al == null ? true : !!o.al,
       i: [...(o.i || '')].map(c => (INTERESSES.find(x => x.c === c) || {}).k).filter(Boolean),
       zs: o.zs ? o.zs.split(',') : [],
       B: o.B.filter(b => ZONA[b[0]]).map(b => ({ z: b[0], n: Math.max(1, +b[1] || 1), yk: +b[2] || 0, d: String(b[3] ?? '').split('|').map(lista), x: lista(b[4]) })),
@@ -448,26 +456,47 @@
   const camada = {}, visivel = {}, marcadorPoi = {}, marcadorAloj = {};
   const so24 = () => $('#so24').checked, soCabe = () => $('#soCabe').checked;
 
+  // ---------- Google Maps (links sem chave: abrem a app no telemóvel) ----------
+  const ondeG = c => `${(+c.lat).toFixed(5)},${(+c.lng).toFixed(5)}`;
+  const gIr = c => 'https://www.google.com/maps/dir/?api=1&' + new URLSearchParams({ destination: ondeG(c), travelmode: 'driving' });
+  const btnG = (c, cls = 'btn peq') => `<a class="${cls} gmaps" href="${gIr(c)}" target="_blank" rel="noopener">🧭 Google Maps</a>`;
+  const pX = x => ({ lat: x[0], lng: x[1] });
+  // percurso do dia: da casa onde acordou, pelos sítios por ordem, até onde dorme (ou ao aeroporto no último dia)
+  function rotaGoogle(m, bi) {
+    const b = S.B[bi], pts = b.d[m.di].map(id => POI[id]);
+    if (!pts.length) return '';
+    const ilha = emPS(pts[0]), ult = m.tipo.includes('artida');
+    const acorda = m.k === 0 ? AEROPORTO : m.di === 0 ? ref2(S.B[bi - 1]) : ref2(b);
+    const dorme = ult ? AEROPORTO : ref2(b);
+    const q = new URLSearchParams({ api: '1', travelmode: 'driving' });
+    if (emPS(acorda) === ilha) q.set('origin', ondeG(acorda)); // no dia do ferry parte de onde estiver
+    const fim = emPS(dorme) === ilha ? dorme : pts.pop();
+    q.set('destination', ondeG(fim));
+    if (pts.length) q.set('waypoints', pts.slice(0, 9).map(ondeG).join('|'));
+    const n = b.d[m.di].length;
+    return `<a class="btn peq rota-g" href="https://www.google.com/maps/dir/?${q}" target="_blank" rel="noopener">🗺️ Percurso do dia no Google Maps <small>(${n} ${n > 1 ? 'paragens' : 'paragem'})</small></a>`;
+  }
+
   function popAgua(x) {
     return `<h4>💧 ${esc(x[2] || (x[3] === 'a' ? 'Ponto de água' : 'Bica ou fontanário'))}</h4>
       <p>${x[3] === 'a' ? 'Ponto de abastecimento de água' : x[3] === 't' ? 'Torneira pública' : 'Bica ou fontanário público'}</p>
-      <p class="nota">Antes de encher o depósito, veja se há aviso de "água não controlada".</p>`;
+      <p class="nota">Antes de encher o depósito, veja se há aviso de "água não controlada".</p><div class="pop-acoes">${btnG(pX(x))}</div>`;
   }
   function popWc(x) {
     const sel = [x[4] ? '<span class="selo aviso">Pago</span>' : '<span class="selo">Grátis</span>'];
     if (x[5]) sel.push('<span class="selo cinza">Com duche</span>');
     if (x[6]) sel.push('<span class="selo cinza">Acessível</span>');
-    return `<h4>🚻 ${esc(x[2] || 'Casa de banho pública')}</h4><p>${esc(fmtHorario(x[3]))}</p><p>${sel.join('')}</p>`;
+    return `<h4>🚻 ${esc(x[2] || 'Casa de banho pública')}</h4><p>${esc(fmtHorario(x[3]))}</p><p>${sel.join('')}</p><div class="pop-acoes">${btnG(pX(x))}</div>`;
   }
   function popDuche(x) {
     return `<h4>🚿 ${esc(x[2] || (x[5] === 'p' ? 'Duche de praia' : 'Balneário'))}</h4>
       <p>${x[5] === 'p' ? 'Duche ao ar livre, junto ao mar' : 'Complexo balnear ou piscina com balneários'}</p>
-      <p>${esc(fmtHorario(x[3]))}</p><p>${x[4] ? '<span class="selo aviso">Pago</span>' : '<span class="selo">Grátis</span>'}</p>`;
+      <p>${esc(fmtHorario(x[3]))}</p><p>${x[4] ? '<span class="selo aviso">Pago</span>' : '<span class="selo">Grátis</span>'}</p><div class="pop-acoes">${btnG(pX(x))}</div>`;
   }
   function popParque(x) {
     return `<h4>🅿️ ${esc(x[2] || 'Parque de estacionamento')}</h4>
       <p><span class="selo">${x[4] ? 'Grátis' : 'Grátis, por confirmar'}</span> ${esc(TAMANHOS[x[3]].cabe)}</p>
-      <p class="nota">Só para estacionar de dia. Para dormir, reserve um alojamento.</p>`;
+      <p class="nota">Só para estacionar de dia. Para dormir, reserve um alojamento.</p><div class="pop-acoes">${btnG(pX(x))}</div>`;
   }
   function popAloj(a) {
     let datas = null, usar = '';
@@ -480,7 +509,7 @@
     return `${a.f[0] ? `<img src="${esc(a.f[0])}" alt="" loading="lazy">` : ''}
       <h4>🏠 ${esc(a.n)}</h4><p>${esc(a.c)} · até ${a.g} hóspedes · ${a.q} quarto${a.q === 1 ? '' : 's'}</p>
       <p>${seloEst(a)} <b>desde ${a.p} € / noite</b></p>
-      <div class="pop-acoes"><a class="btn ouro peq" href="${esc(linkReserva(a, ...(datas || [])))}" target="_blank" rel="noopener">${datas ? 'Reservar estas noites' : 'Ver e reservar'}</a>${usar}</div>`;
+      <div class="pop-acoes"><a class="btn ouro peq" href="${esc(linkReserva(a, ...(datas || [])))}" target="_blank" rel="noopener">${datas ? 'Reservar estas noites' : 'Ver e reservar'}</a>${usar}${btnG(a)}</div>`;
   }
   function seloEst(a) {
     return a.e === 2 ? '<span class="selo">Estacionamento grátis</span>' : a.e === 1 ? '<span class="selo aviso">Estacionamento na rua</span>' : '<span class="selo cinza">Sem estacionamento</span>';
@@ -490,10 +519,10 @@
     const av = avisoVale(p) ? `<p class="nota">⚠️ ${esc(p.w)}</p>` : '';
     const bt = !S ? '' : noPlano ? '<p><span class="selo">Já está no seu plano</span></p>'
       : `<div class="pop-acoes"><button class="btn ouro peq" data-acao="addPoi" data-id="${p.id}">Pôr no meu plano</button></div>`;
-    return `<h4>⭐ ${esc(p.n)}</h4><p><b>${fmtH(p.h)}</b> · ${MOMENTO[p.m]} · ${esc(ZONA[p.z].n)}</p><p>${esc(p.d)}</p>${av}<p class="nota">${pertoHTML(p)}</p>${bt}`;
+    return `<h4>⭐ ${esc(p.n)}</h4><p><b>${fmtH(p.h)}</b> · ${MOMENTO[p.m]} · ${esc(ZONA[p.z].n)}</p><p>${esc(p.d)}</p>${av}<p class="nota">${pertoHTML(p)}</p>${bt}<div class="pop-acoes">${btnG(p)}</div>`;
   }
   function popRec(x) {
-    return `<h4>🍽️ ${esc(x[2])}</h4>${x[3] ? `<p>${esc(x[3])}</p>` : ''}<p><span class="selo cinza">Dica Your Key</span></p>`;
+    return `<h4>🍽️ ${esc(x[2])}</h4>${x[3] ? `<p>${esc(x[3])}</p>` : ''}<p><span class="selo cinza">Dica Your Key</span></p><div class="pop-acoes">${btnG(pX(x))}</div>`;
   }
   function popAviso(a) {
     return `<h4>⚠️ ${esc(a.n)}</h4><p>${esc(a.d)}</p><p class="nota">Conta para: ${a.ws === 0 ? 'todas as autocaravanas' : a.ws === 1 ? 'autocaravanas a partir de 6 m' : 'autocaravanas com mais de 7,5 m'}.</p>`;
@@ -578,7 +607,10 @@
   // ---------- formulário ----------
   function renderFormulario() {
     $('#chipsInt').innerHTML = INTERESSES.map(x => `<button type="button" class="chip" data-int="${x.k}" aria-pressed="${UI.i.has(x.k)}">${x.g} ${x.l}</button>`).join('');
-    $('#segRitmo').innerHTML = RITMOS.map((x, i) => `<button type="button" data-ritmo="${i}" aria-pressed="${UI.r === i}">${x.l}<small>${x.d}</small></button>`).join('');
+    const f = $('#form');
+    f.h.value = UI.r;
+    $('#horasTxt').innerHTML = `<b>${UI.r} h</b> por dia · ${nomeRitmo(UI.r)}`;
+    f.h.style.setProperty('--p', `${(UI.r - 3) / 13 * 100}%`);
     $('#segTam').innerHTML = TAMANHOS.map((x, i) => `<button type="button" data-tam="${i}" aria-pressed="${UI.t === i}">${x.l}<small>${x.d}</small></button>`).join('');
     // os botões contam todas as casas, com a do Porto Santo; por dentro UI.nb guarda só as bases da Madeira
     // o número sugerido fica escolhido enquanto a pessoa não escolher outro (UI.nb = 0)
@@ -591,13 +623,15 @@
     if (sg) {
       const lo = Math.floor(sg.nMad / sg.n), hi = Math.ceil(sg.nMad / sg.n), tot = sg.n + extra;
       const noitesMad = sg.n === 1 ? (sg.nMad > 2 ? `todas as ${sg.nMad} noites na mesma casa` : sg.nMad === 2 ? 'as 2 noites na mesma casa' : '1 noite') : `${lo === hi ? lo : `${lo} a ${hi}`} noites em cada uma`;
-      $('#notaBases').innerHTML = `Para ${sg.N} noite${sg.N > 1 ? 's' : ''} a ritmo ${RITMOS[UI.r].l.toLowerCase()} sugerimos <b>${tot} base${tot > 1 ? 's' : ''}</b>`
+      $('#notaBases').innerHTML = `Para ${sg.N} noite${sg.N > 1 ? 's' : ''} a ${UI.r} h por dia sugerimos <b>${tot} base${tot > 1 ? 's' : ''}</b>`
         + (sg.ps ? `: ${sg.n} na Madeira, com ${noitesMad}, e 1 no Porto Santo, com 2 noites.` : `, com ${noitesMad}.`)
         + (valeNb && UI.nb !== sg.n ? ` Escolheu ${UI.nb + extra}.` : '')
         + ($('#form').ps.checked && !sg.ps ? ' Com menos de 3 noites o Porto Santo fica de fora.' : '');
     } else $('#notaBases').textContent = '';
     $('#chipsZonas').innerHTML = D.zonas.filter(z => z.id !== 'ps').map(z => `<button type="button" class="chip" data-zona="${z.id}" aria-pressed="${UI.zs.has(z.id)}">${esc(z.n)} <small>(${esc(z.base)})</small></button>`).join('');
-    $('#notaRitmo').textContent = 'O tempo por dia inclui as viagens de estrada entre sítios.';
+    const luz = f.ini.value ? luzH(f.ini.value) : 0;
+    $('#notaRitmo').textContent = 'Conta com a estrada entre sítios. Com 8 h de sono, o máximo são 16 h.'
+      + (luz ? ` Nas suas datas há cerca de ${fmtH(luz)} de luz por dia${UI.r > luz + NOITE_H ? `: pomos os sítios até ${fmtH(NOITE_H)} depois do pôr do sol e as outras horas ficam livres para jantar e passear` : ''}.` : '');
   }
   function lerFormulario() {
     const f = $('#form');
@@ -614,7 +648,7 @@
     if (!S) return;
     const f = $('#form');
     f.ini.value = S.s; f.fim.value = addDias(S.s, totalNoites()); f.a.value = S.a; f.c.value = S.c; f.ps.checked = S.ps; f.o.value = S.o || ''; f.al.checked = S.al !== false;
-    UI.i = new Set(S.i); UI.r = S.r; UI.t = S.t; UI.nb = S.nb; UI.zs = new Set(S.zs);
+    UI.i = new Set(S.i); UI.r = horas(S.r); UI.t = S.t; UI.nb = S.nb; UI.zs = new Set(S.zs);
     renderFormulario();
   }
 
@@ -627,7 +661,7 @@
     const ps = f.ps.checked && N >= 3, nMad = N - (ps ? 2 : 0);
     return { N, nMad, ps, n: basesSugeridas(nMad, UI.r) };
   }
-  function recDias(bi) { const b = S.B[bi]; return Math.max(1, Math.ceil(necessidade(b.z, [...b.d.flat(), ...b.x]) / RITMOS[S.r].h - 0.15)); }
+  function recDias(bi) { const b = S.B[bi]; return Math.max(1, Math.ceil(necessidade(b.z, [...b.d.flat(), ...b.x]) / hEf(S.r, noitesDaBase(bi)[0]) - 0.15)); }
 
   // ---------- custos e sugestões ----------
   const CAP_TAM = [3, 4, 6];
@@ -748,6 +782,7 @@
       ['💨', 'Vento forte', `Com vento o aeroporto às vezes desvia voos${temPS ? ' e o ferry do Porto Santo pode não sair' : ''}. Não deixe para o último dia o que não quer perder.`],
       ['🥾', 'Levadas fechadas', 'Depois de chuva forte ou de incêndios algumas levadas fecham. O estado de cada percurso está no site do IFCN.', 'https://ifcn.madeira.gov.pt/pt/', 'Abrir o IFCN'],
       ['🅿️', 'Parque cheio', `O mapa tem ${nPq} parques grátis onde cabe a sua autocaravana. Abra o mapa e procure o mais perto.`],
+      ['🧭', 'Google Maps', 'Cada sítio e cada dia têm um botão para o Google Maps. Ele não sabe o tamanho da autocaravana, por isso confira os avisos ⚠️ do plano antes de seguir por estradas de serra.'],
       ['🔧', 'Avaria', 'O contacto de assistência vem no contrato de aluguer. Guarde-o no telemóvel antes de sair.'],
       ['✈️', 'Voo atrasado ou cancelado', 'Avise-nos e tentamos mudar as datas do alojamento.', `https://wa.me/${CONTACTO.wa}`, 'WhatsApp'],
       ['🏥', 'Saúde', 'Emergência: 112. Linha SNS 24: 808 24 24 24.'],
@@ -762,7 +797,7 @@
     $('.hero').hidden = !!S;
     if (!S) { el.innerHTML = ''; $('#form').hidden = false; return; }
     $('#form').hidden = true;
-    const N = totalNoites(), metas = metasDias(), fim = addDias(S.s, N), hDia = RITMOS[S.r].h;
+    const N = totalNoites(), metas = metasDias(), fim = addDias(S.s, N);
     const noPlano = new Set(S.B.flatMap(b => b.d.flat()));
     const emExtras = new Set(S.B.flatMap(b => b.x));
     const outros = Object.fromEntries(S.B.map((b, bi) => [bi, []]));
@@ -783,7 +818,7 @@
       <div class="resumo">
         <span>📅 ${fmtCurta.format(parseISO(S.s))} a ${fmtCurta.format(parseISO(fim))}</span>
         <span>${dias} dias · ${N} noites</span><span>${S.B.length} base${S.B.length > 1 ? 's' : ''}</span>
-        <span>Ritmo ${RITMOS[S.r].l.toLowerCase()}</span><span>${TAMANHOS[S.t].l}</span>
+        <span>${horas(S.r)} h por dia</span><span>${TAMANHOS[S.t].l}</span>
         <span>${S.a} adulto${S.a > 1 ? 's' : ''}${S.c ? ` · ${S.c} criança${S.c > 1 ? 's' : ''}` : ''}</span>
       </div>
       <div class="reco">${recTotal > dias
@@ -841,8 +876,9 @@
                 <button data-acao="descer" data-bi="${bi}" data-di="${m.di}" data-j="${j}" ${j === its.length - 1 ? 'disabled' : ''} aria-label="Descer">↓</button>
                 <select data-acao="mover" data-bi="${bi}" data-di="${m.di}" data-id="${id}" aria-label="Mudar de dia"><option value="">Mudar de dia</option>${opcoesDias}</select>
                 <button data-acao="tirar" data-bi="${bi}" data-di="${m.di}" data-id="${id}">Tirar</button>
+                ${btnG(p, 'g-item')}
               </div></li>`;
-          }).join('')}</ol>` : `<p class="vazio">${m.tipo.includes('artida') ? 'Dia de devolver a autocaravana. Aproveite a manhã perto da base.' : 'Dia livre. Descanse ou junte um sítio da lista abaixo.'}</p>`}
+          }).join('')}</ol>${rotaGoogle(m, bi)}` : `<p class="vazio">${m.tipo.includes('artida') ? 'Dia de devolver a autocaravana. Aproveite a manhã perto da base.' : 'Dia livre. Descanse ou junte um sítio da lista abaixo.'}</p>`}
           ${planoBHTML(m, bi)}
         </section>`;
       });
@@ -1082,7 +1118,6 @@
     if (chip) { const k = chip.dataset.int; UI.i.has(k) ? UI.i.delete(k) : UI.i.add(k); renderFormulario(); return; }
     const zc = e.target.closest('[data-zona]');
     if (zc) { const k = zc.dataset.zona; UI.zs.has(k) ? UI.zs.delete(k) : UI.zs.add(k); renderFormulario(); return; }
-    const rt = e.target.closest('[data-ritmo]'); if (rt) { UI.r = +rt.dataset.ritmo; renderFormulario(); return; }
     const tm = e.target.closest('[data-tam]'); if (tm) { UI.t = +tm.dataset.tam; renderFormulario(); if (!S) construirCamadas(); return; }
     const nb = e.target.closest('[data-nb]'); if (nb) { UI.nb = +nb.dataset.nb; renderFormulario(); return; }
     const el = e.target.closest('[data-acao]');
@@ -1095,6 +1130,7 @@
     if (el.matches('[data-camada]')) mostrarCamada(el.dataset.camada, el.checked);
     if (el.id === 'so24' || el.id === 'soCabe') construirCamadas();
   });
+  $('#form').addEventListener('input', e => { if (e.target.name === 'h') { UI.r = +e.target.value; renderFormulario(); } });
   $('#form').addEventListener('submit', e => {
     e.preventDefault();
     const P = lerFormulario(); if (!P) return;
@@ -1126,7 +1162,7 @@
     renderFormulario();
     let tem = await carregarDoLink();
     if (!tem) {
-      try { const g = JSON.parse(localStorage.getItem('ykm-plano') || 'null'); if (g && g.B) { S = g; normalizar(); tem = true; } } catch (e) { /* */ }
+      try { const g = JSON.parse(localStorage.getItem('ykm-plano') || 'null'); if (g && g.B) { S = g; S.r = horas(S.r); normalizar(); tem = true; } } catch (e) { /* */ }
     }
     if (tem) preencherFormulario();
     construirCamadas();
