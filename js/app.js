@@ -580,17 +580,21 @@
     $('#chipsInt').innerHTML = INTERESSES.map(x => `<button type="button" class="chip" data-int="${x.k}" aria-pressed="${UI.i.has(x.k)}">${x.g} ${x.l}</button>`).join('');
     $('#segRitmo').innerHTML = RITMOS.map((x, i) => `<button type="button" data-ritmo="${i}" aria-pressed="${UI.r === i}">${x.l}<small>${x.d}</small></button>`).join('');
     $('#segTam').innerHTML = TAMANHOS.map((x, i) => `<button type="button" data-tam="${i}" aria-pressed="${UI.t === i}">${x.l}<small>${x.d}</small></button>`).join('');
+    // os botões contam todas as casas, com a do Porto Santo; por dentro UI.nb guarda só as bases da Madeira
     // o número sugerido fica escolhido enquanto a pessoa não escolher outro (UI.nb = 0)
-    const sg = sugestaoForm(), valeNb = UI.nb && (!sg || UI.nb <= sg.nMad), escolhido = valeNb ? UI.nb : sg ? sg.n : 0;
-    $('#segBases').innerHTML = [1, 2, 3, 4, 5].map(i => {
-      const sug = sg && i === sg.n;
-      return `<button type="button" data-nb="${sug ? 0 : i}" aria-pressed="${escolhido === i}" class="${sug ? 'sug' : ''}" ${sg && i > sg.nMad ? 'disabled' : ''}>${i}<small>${sug ? 'sugerido' : '&nbsp;'}</small></button>`;
+    const sg = sugestaoForm(), extra = sg && sg.ps ? 1 : 0;
+    const valeNb = UI.nb && (!sg || UI.nb <= sg.nMad), escolhido = valeNb ? UI.nb : sg ? sg.n : 0;
+    $('#segBases').innerHTML = [1, 2, 3, 4, 5, 6].slice(0, 5 + extra).map(i => {
+      const mad = i - extra, sug = sg && mad === sg.n;
+      return `<button type="button" data-nb="${sug ? 0 : mad}" aria-pressed="${!!escolhido && mad === escolhido}" class="${sug ? 'sug' : ''}" ${sg && (mad < 1 || mad > sg.nMad) ? 'disabled' : ''}>${i}<small>${sug ? 'sugerido' : '&nbsp;'}</small></button>`;
     }).join('');
     if (sg) {
-      const lo = Math.floor(sg.nMad / sg.n), hi = Math.ceil(sg.nMad / sg.n);
-      $('#notaBases').innerHTML = `Para ${sg.N} noite${sg.N > 1 ? 's' : ''} a ritmo ${RITMOS[UI.r].l.toLowerCase()} sugerimos <b>${sg.n} base${sg.n > 1 ? 's' : ''} na Madeira</b>`
-        + (sg.n === 1 ? (sg.nMad > 1 ? ', com todas as noites na mesma casa' : ', para 1 noite') : `, com ${lo === hi ? lo : `${lo} a ${hi}`} noites em cada uma`)
-        + (sg.ps ? ', e 2 noites no Porto Santo.' : '.') + (valeNb && UI.nb !== sg.n ? ` Escolheu ${UI.nb}.` : '');
+      const lo = Math.floor(sg.nMad / sg.n), hi = Math.ceil(sg.nMad / sg.n), tot = sg.n + extra;
+      const noitesMad = sg.n === 1 ? (sg.nMad > 2 ? `todas as ${sg.nMad} noites na mesma casa` : sg.nMad === 2 ? 'as 2 noites na mesma casa' : '1 noite') : `${lo === hi ? lo : `${lo} a ${hi}`} noites em cada uma`;
+      $('#notaBases').innerHTML = `Para ${sg.N} noite${sg.N > 1 ? 's' : ''} a ritmo ${RITMOS[UI.r].l.toLowerCase()} sugerimos <b>${tot} base${tot > 1 ? 's' : ''}</b>`
+        + (sg.ps ? `: ${sg.n} na Madeira, com ${noitesMad}, e 1 no Porto Santo, com 2 noites.` : `, com ${noitesMad}.`)
+        + (valeNb && UI.nb !== sg.n ? ` Escolheu ${UI.nb + extra}.` : '')
+        + ($('#form').ps.checked && !sg.ps ? ' Com menos de 3 noites o Porto Santo fica de fora.' : '');
     } else $('#notaBases').textContent = '';
     $('#chipsZonas').innerHTML = D.zonas.filter(z => z.id !== 'ps').map(z => `<button type="button" class="chip" data-zona="${z.id}" aria-pressed="${UI.zs.has(z.id)}">${esc(z.n)} <small>(${esc(z.base)})</small></button>`).join('');
     $('#notaRitmo').textContent = 'O tempo por dia inclui as viagens de estrada entre sítios.';
