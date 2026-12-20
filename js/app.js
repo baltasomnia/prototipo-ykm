@@ -654,8 +654,8 @@
   const hojeISO = () => { const h = new Date(); return iso(new Date(Date.UTC(h.getFullYear(), h.getMonth(), h.getDate()))); };
   const datasIniciais = () => { const ini = addDias(hojeISO(), 30); return [ini, addDias(ini, 7)]; };
   const MSG_DATAS = {
-    form: { falta: 'Indique a chegada e a partida.', passado: 'A chegada não pode ser antes de hoje.', ordem: 'A partida tem de ser depois da chegada.', max: 30 },
-    orc: { falta: 'Indique quando quer levantar e entregar a autocaravana.', passado: 'Não dá para levantar a autocaravana antes de hoje.', ordem: 'A entrega tem de ser depois do levantamento.', max: 0 },
+    form: { falta: 'Indique a chegada e a partida.', passado: 'A chegada não pode ser antes de hoje. Escolha hoje ou um dia mais à frente.', ordem: 'A partida tem de ser depois da chegada. Mude uma das datas.', max: 30 },
+    orc: { falta: 'Indique quando quer levantar e entregar a autocaravana.', passado: 'Não dá para levantar a autocaravana antes de hoje. Escolha hoje ou um dia mais à frente.', ordem: 'A entrega tem de ser depois do levantamento. Mude uma das datas.', max: 0 },
   };
   function limitesDatas(f) {
     const hoje = hojeISO();
