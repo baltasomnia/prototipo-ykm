@@ -64,7 +64,7 @@
   // ---------- estado ----------
   let S = null; // o plano
   const uiInicial = () => ({ i: new Set(['natureza', 'miradouros', 'praias']), r: 7, t: 0, nb: 0, zs: new Set(), ref: new Set(['a', 'j']) });
-  const UI = { ...uiInicial(), tab: 'planear' };
+  const UI = { ...uiInicial(), tab: 'planear', diaMapa: null }; // diaMapa: null mostra todos os dias no mapa
 
   // ---------- utilidades ----------
   const DIA_MS = 864e5;
@@ -477,8 +477,12 @@
   // percurso do dia: parte sempre de onde a pessoa estiver (o Google usa a localização dela),
   // passa pelos sítios por ordem e acaba onde dorme (ou no aeroporto no último dia)
   function rotaGoogle(m, bi) {
+    const r = urlRotaGoogle(m, bi);
+    return r ? `<a class="btn peq rota-g" href="${r.url}" target="_blank" rel="noopener">🗺️ Percurso do dia no Google Maps <small>(${r.n} ${r.n > 1 ? 'paragens' : 'paragem'})</small></a>` : '';
+  }
+  function urlRotaGoogle(m, bi) {
     const b = S.B[bi], pts = b.d[m.di].map(id => POI[id]);
-    if (!pts.length) return '';
+    if (!pts.length) return null;
     const alm = refeicoesDia(m, bi).find(x => x.k === 'a'), sitio = alm && sitiosComer(alm.c, 'a')[0];
     if (sitio) pts.splice(alm.pos, 0, sitio); // o restaurante do almoço entra no percurso
     const ilha = emPS(pts[0]), ult = m.tipo.includes('artida');
@@ -487,8 +491,7 @@
     const fim = emPS(dorme) === ilha ? dorme : pts.pop();
     q.set('destination', ondeG(fim));
     if (pts.length) q.set('waypoints', pts.slice(0, 9).map(ondeG).join('|'));
-    const n = b.d[m.di].length + (sitio ? 1 : 0);
-    return `<a class="btn peq rota-g" href="https://www.google.com/maps/dir/?${q}" target="_blank" rel="noopener">🗺️ Percurso do dia no Google Maps <small>(${n} ${n > 1 ? 'paragens' : 'paragem'})</small></a>`;
+    return { url: `https://www.google.com/maps/dir/?${q}`, n: b.d[m.di].length + (sitio ? 1 : 0) };
   }
 
   function popAgua(x) {
@@ -599,9 +602,12 @@
   let camadaPlano = L.layerGroup().addTo(map);
   function desenharPlano(ajustar) {
     camadaPlano.clearLayers();
+    const metas = S ? metasDias() : [];
+    if (UI.diaMapa != null && UI.diaMapa >= metas.length) UI.diaMapa = null;
+    renderFiltroDias(metas);
     if (!S) return;
+    if (UI.diaMapa != null) { desenharDia(metas[UI.diaMapa], ajustar); return; }
     const pts = [];
-    const metas = metasDias();
     S.B.forEach((b, bi) => {
       const z = ZONA[b.z], a = ALOJ[b.yk];
       const onde = a || z;
@@ -616,7 +622,53 @@
         pts.push([p.lat, p.lng]);
       });
     });
-    if (ajustar && pts.length) map.fitBounds(pts, { padding: [30, 30], animate: false });
+    if (ajustar && pts.length) map.fitBounds(pts, { paddingTopLeft: [30, 70], paddingBottomRight: [30, 30], animate: false });
+  }
+  // a barra por cima do mapa: Todos, Dia 1, Dia 2...
+  function renderFiltroDias(metas) {
+    const el = $('#filtroDias');
+    el.hidden = !S || UI.tab !== 'planear';
+    if (el.hidden) return;
+    const m = UI.diaMapa != null ? metas[UI.diaMapa] : null, r = m && urlRotaGoogle(m, m.bi);
+    el.innerHTML = `<div class="dias">${[{ k: '', l: 'Todos os dias' }, ...metas.map(x => ({ k: x.k, l: `Dia ${x.k + 1}`, t: dia(x.data) }))]
+      .map(x => `<button type="button" data-diamapa="${x.k}" aria-pressed="${String(x.k === '' ? UI.diaMapa == null : UI.diaMapa === x.k)}"${x.t ? ` title="${esc(x.t)}"` : ''}>${x.l}</button>`).join('')}</div>`
+      + (m ? `<div class="dia-info"><b>Dia ${m.k + 1}</b> · ${esc(dia(m.data))}${m.tipo ? ` · ${esc(m.tipo)}` : ''}${r ? ` <a class="btn peq" href="${r.url}" target="_blank" rel="noopener">🗺️ Google Maps</a>` : ''}</div>` : '');
+    const sel = el.querySelector('[aria-pressed=true]');
+    if (sel) sel.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
+  // um dia no mapa: casa de onde sai, sítios pela ordem, almoço, casa onde dorme, e a linha entre eles
+  function desenharDia(m, ajustar) {
+    const b = S.B[m.bi], its = b.d[m.di], pts = [];
+    const sai = m.k === 0 ? AEROPORTO : m.di === 0 ? ref2(S.B[m.bi - 1]) : ref2(b);
+    const dorme = m.tipo.includes('artida') ? AEROPORTO : ref2(b);
+    const casa = (bi, c) => {
+      const a = ALOJ[S.B[bi].yk];
+      camadaPlano.addLayer(L.marker([c.lat, c.lng], { icon: pin(String(bi + 1), COR.base, 'grande base num'), zIndexOffset: 1000 })
+        .bindPopup(a ? () => popAloj(a) : `<h4>Base ${bi + 1}: ${esc(ZONA[S.B[bi].z].n)}</h4>`, { maxWidth: 260 }));
+    };
+    const aero = () => camadaPlano.addLayer(L.marker([AEROPORTO.lat, AEROPORTO.lng], { icon: pin('✈️', COR.base, 'grande') }).bindPopup('<h4>✈️ Aeroporto da Madeira</h4><p>Levantar ou devolver a autocaravana.</p>'));
+    if (sai === AEROPORTO || dorme === AEROPORTO) aero();
+    if (sai !== AEROPORTO) casa(m.di === 0 ? m.bi - 1 : m.bi, sai);
+    if (dorme !== AEROPORTO && dorme !== sai) casa(m.bi, dorme);
+    const linha = its.map(id => POI[id]);
+    its.forEach((id, j) => {
+      const p = POI[id];
+      camadaPlano.addLayer(L.marker([p.lat, p.lng], { icon: pin(String(j + 1), COR.pois, 'num'), zIndexOffset: 500 }).bindPopup(() => popPoi(p), { maxWidth: 280 }));
+    });
+    refeicoesDia(m, m.bi).forEach(x => {
+      const a = sitiosComer(x.c, x.k)[0];
+      if (!a) return;
+      camadaPlano.addLayer(L.marker([a.lat, a.lng], { icon: pin(REF[x.k].g, COR.recs) }).bindPopup(() => popRefeicao(x.k, a), { maxWidth: 260 }));
+      if (x.k === 'a') linha.splice(x.pos, 0, a);
+      pts.push([a.lat, a.lng]);
+    });
+    const traco = [sai, ...linha, dorme].map(c => [c.lat, c.lng]);
+    camadaPlano.addLayer(L.polyline(traco, { color: '#0B323A', weight: 3, opacity: .55, dashArray: '6 8' }));
+    pts.push(...traco);
+    if (ajustar) map.fitBounds(pts, { paddingTopLeft: [30, 110], paddingBottomRight: [30, 30], maxZoom: 14, animate: false });
+  }
+  function popRefeicao(k, a) {
+    return `<h4>${REF[k].g} ${REF[k].l}: ${esc(a.n)}</h4>${a.s ? `<p>${esc(a.s)}</p>` : ''}${a.yk ? '<p><span class="selo cinza">Dica Your Key</span></p>' : ''}${a.hor ? `<p class="nota">${esc(fmtHorario(a.hor))}</p>` : ''}<div class="pop-acoes">${btnG(a)}</div>`;
   }
 
   // ---------- formulário ----------
@@ -994,7 +1046,7 @@
         const ml = refeicoesDia(m, bi);
         const ev = eventos(m.data).filter(e => !vistos.has(e[1]) && vistos.add(e[1]));
         h += `<section class="dia">
-          <div class="dia-cab"><h4>Dia ${m.k + 1} · ${dia(m.data)}</h4>${m.tipo ? `<span class="tipo">${m.tipo}</span>` : ''}</div>
+          <div class="dia-cab"><h4>Dia ${m.k + 1} · ${dia(m.data)}</h4>${m.tipo ? `<span class="tipo">${m.tipo}</span>` : ''}<button class="btn peq ver-dia" data-acao="verDia" data-k="${m.k}">📍 Ver no mapa</button></div>
           <div class="sol">🌅 ${nas} · 🌇 ${por}${m.viagem ? ` · ${m.tipo.startsWith('Dia de ferry') ? '⛴️ ferry' : '🚐 viagem'} de ${fmtH(m.viagem)}` : ''}${m.k === 0 ? ' · levantar a autocaravana' : ''}</div>
           <div class="uso"><span>${fmtH(usado)} ocupadas de ${fmtH(cap)}</span><span>${usado > cap + 0.3 ? '⚠️ dia cheio' : ''}</span></div>
           <div class="medidor"><i class="${usado > cap + 0.3 ? 'mais' : ''}" style="width:${Math.min(100, usado / Math.max(cap, 0.5) * 100)}%"></i></div>
@@ -1136,7 +1188,7 @@
     $$('.vista').forEach(v => (v.hidden = v.dataset.vista !== tab));
     const pre = PRESET[tab] || {};
     for (const c of CAMADAS) mostrarCamada(c.k, !!pre[c.k]);
-    if (tab === 'planear') { if (!map.hasLayer(camadaPlano)) camadaPlano.addTo(map); desenharPlano(!!S); } else map.removeLayer(camadaPlano);
+    if (tab === 'planear') { if (!map.hasLayer(camadaPlano)) camadaPlano.addTo(map); desenharPlano(!!S); } else { map.removeLayer(camadaPlano); $('#filtroDias').hidden = true; }
     if (tab === 'mapa' || tab === 'explorar' || (tab === 'planear' && !S)) map.fitBounds(MADEIRA, { animate: false });
     if (tab === 'explorar') renderExplorar();
     if (tab === 'aluguer') renderAluguer();
@@ -1153,6 +1205,11 @@
         else marcador.openPopup();
       }
     }, telemovel() ? 120 : 0);
+  }
+  function verDiaNoMapa(k) {
+    UI.diaMapa = k;
+    if (telemovel()) { abrirMapa(true); setTimeout(() => desenharPlano(true), 120); }
+    else desenharPlano(true);
   }
   function focarPoi(id) {
     const p = POI[id];
@@ -1220,6 +1277,7 @@
       case 'partilhar': partilhar(); break;
       case 'imprimir': window.print(); break;
       case 'limparOpcoes': abrirLimpar(); break;
+      case 'verDia': verDiaNoMapa(+el.dataset.k); break;
       case 'editar': preencherFormulario(); $('#form').hidden = false; $('#form').scrollIntoView({ behavior: 'smooth' }); break;
       case 'novo': apagarPlano(); break;
       case 'irAluguer': irPara('aluguer'); break;
@@ -1291,6 +1349,13 @@
     catch (e) { $('#linkPlano').select(); document.execCommand('copy'); toast('Link copiado.'); }
   });
   $('#limparForm').addEventListener('click', abrirLimpar);
+  $('#filtroDias').addEventListener('click', e => {
+    const b = e.target.closest('[data-diamapa]');
+    if (!b) return;
+    UI.diaMapa = b.dataset.diamapa === '' ? null : +b.dataset.diamapa;
+    desenharPlano(true);
+  });
+  L.DomEvent.disableClickPropagation($('#filtroDias')); L.DomEvent.disableScrollPropagation($('#filtroDias'));
   $('#dlgLimpar').addEventListener('close', () => {
     const d = $('#dlgLimpar');
     if (d.returnValue !== 'sim') return;

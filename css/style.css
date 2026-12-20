@@ -309,3 +309,24 @@ dialog::backdrop{background:rgba(11,50,58,.55)}
 .recomecar{border-top:1px dashed var(--linha);margin-top:.9rem;padding-top:.7rem}
 .recomecar p{margin:0 0 .5rem;font-size:.92rem}
 .recomecar .botoes{display:flex;gap:.5rem;flex-wrap:wrap}
+
+/* iPhone: o Safari da a data uma largura propria que nao encolhe e a 1.a data passava por cima da 2.a */
+.linha2>label{min-width:0}
+@supports (-webkit-touch-callout:none){
+  .form input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;min-height:2.75rem;line-height:1.3}
+  .form input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+}
+
+/* filtro por dia no mapa do plano */
+.filtro-dias{position:absolute;top:.6rem;left:3.4rem;right:.6rem;z-index:1000;display:flex;flex-direction:column;gap:.35rem;align-items:flex-start;pointer-events:none}
+.filtro-dias>*{pointer-events:auto}
+.filtro-dias .dias{display:flex;gap:.3rem;overflow-x:auto;max-width:100%;padding:.25rem;background:rgba(255,255,255,.92);border-radius:12px;box-shadow:var(--sombra);scrollbar-width:thin}
+.filtro-dias button{flex:0 0 auto;border:1px solid var(--linha);background:#fff;color:var(--yk-900);font:600 .85rem Assistant,sans-serif;padding:.35rem .65rem;border-radius:999px;cursor:pointer;white-space:nowrap}
+.filtro-dias button[aria-pressed=true]{background:var(--yk-900);border-color:var(--yk-900);color:#fff}
+.filtro-dias .dia-info{background:rgba(255,255,255,.95);border-radius:10px;box-shadow:var(--sombra);padding:.35rem .6rem;font-size:.88rem;display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
+.dia-cab .ver-dia{margin-left:auto}
+@media (max-width:860px){
+  .filtro-dias{top:calc(.6rem + env(safe-area-inset-top));right:6.2rem}
+  .filtro-dias button{min-height:40px}
+}
+@media print{.ver-dia,.filtro-dias{display:none!important}}
