@@ -283,7 +283,7 @@
         else if (di === 0) {
           const ant = S.B[bi - 1].z;
           if (b.z === 'ps' || ant === 'ps') { tipo = 'Dia de ferry'; viagem = FERRY_H; }
-          else { tipo = 'Mudança de base'; viagem = (tv('Z' + ant, 'Z' + b.z) || 0) / 60; }
+          else { tipo = 'Mudança de casa'; viagem = (tv('Z' + ant, 'Z' + b.z) || 0) / 60; }
           orc = Math.max(1, hDia - viagem);
         }
         if (ult && k > 0) { tipo = tipo ? tipo + ' e partida' : 'Partida'; orc = Math.min(orc, hDia * 0.4); }
@@ -731,7 +731,7 @@
       const z = ZONA[b.z], a = ALOJ[b.yk];
       const onde = a || z;
       const m = L.marker([onde.lat, onde.lng], { icon: casaPin(bi + 1, true), zIndexOffset: 1000 })
-        .bindPopup(a ? () => popAloj(a) : `<h4>Base ${bi + 1}: ${esc(z.n)}</h4><p>${b.n} noite${b.n > 1 ? 's' : ''}</p>`, { maxWidth: 260 });
+        .bindPopup(a ? () => popAloj(a) : `<h4>Casa ${bi + 1}: ${esc(z.n)}</h4><p>${b.n} noite${b.n > 1 ? 's' : ''}</p>`, { maxWidth: 260 });
       camadaPlano.addLayer(m); pts.push([onde.lat, onde.lng]);
     });
     metas.forEach(m => {
@@ -763,7 +763,7 @@
     const casa = (bi, c) => {
       const a = ALOJ[S.B[bi].yk];
       camadaPlano.addLayer(L.marker([c.lat, c.lng], { icon: casaPin(bi + 1, true), zIndexOffset: 1000 })
-        .bindPopup(a ? () => popAloj(a) : `<h4>Base ${bi + 1}: ${esc(ZONA[S.B[bi].z].n)}</h4>`, { maxWidth: 260 }));
+        .bindPopup(a ? () => popAloj(a) : `<h4>Casa ${bi + 1}: ${esc(ZONA[S.B[bi].z].n)}</h4>`, { maxWidth: 260 }));
     };
     const aero = () => camadaPlano.addLayer(L.marker([AEROPORTO.lat, AEROPORTO.lng], { icon: pin('✈️', COR.base, 'grande') }).bindPopup('<h4>✈️ Aeroporto da Madeira</h4><p>Levantar ou devolver a autocaravana.</p>'));
     if (sai === AEROPORTO || dorme === AEROPORTO) aero();
@@ -839,7 +839,7 @@
     if (sg) {
       const lo = Math.floor(sg.nMad / sg.n), hi = Math.ceil(sg.nMad / sg.n), tot = sg.n + extra;
       const noitesMad = sg.n === 1 ? (sg.nMad > 2 ? `todas as ${sg.nMad} noites na mesma casa` : sg.nMad === 2 ? 'as 2 noites na mesma casa' : '1 noite') : `${lo === hi ? lo : `${lo} a ${hi}`} noites em cada uma`;
-      $('#notaBases').innerHTML = `Para ${sg.N} noite${sg.N > 1 ? 's' : ''} a ${UI.r} h por dia sugerimos <b>${tot} base${tot > 1 ? 's' : ''}</b>`
+      $('#notaBases').innerHTML = `Para ${sg.N} noite${sg.N > 1 ? 's' : ''} a ${UI.r} h por dia sugerimos <b>${tot} casa${tot > 1 ? 's' : ''}</b>`
         + (sg.ps ? `: ${sg.n} na Madeira, com ${noitesMad}, e 1 no Porto Santo, com 2 noites.` : `, com ${noitesMad}.`)
         + (valeNb && UI.nb !== sg.n ? ` Escolheu ${UI.nb + extra}.` : '')
         + ($('#form').ps.checked && !sg.ps ? ' Com menos de 3 noites o Porto Santo fica de fora.' : '');
@@ -988,7 +988,7 @@
     if (zl && zl[1].length >= 2 && basesMad < nMad) {
       const [z, its] = zl;
       const poupa = its.reduce((t, x) => t + 2 * Math.max(0, x.t - (tv('Z' + z, x.id) ?? x.t)), 0) / 60;
-      if (poupa >= 1) out.push({ g: '📍', t: `${lista(its.map(x => POI[x.id].n))} ficam a mais de 45 minutos da base. Um alojamento em ${ZONA[z].n} poupa cerca de ${fmtH(poupa)} ao volante, com as mesmas noites.`, b: { acao: 'porBaseZ', z, l: 'Juntar esta base' } });
+      if (poupa >= 1) out.push({ g: '📍', t: `${lista(its.map(x => POI[x.id].n))} ficam a mais de 45 minutos da casa. Um alojamento em ${ZONA[z].n} poupa cerca de ${fmtH(poupa)} ao volante, com as mesmas noites.`, b: { acao: 'porBaseZ', z, l: 'Dormir também aqui' } });
     }
     // orçamento: quando passa, as formas de poupar vêm primeiro
     const plano = out.splice(0);
@@ -998,7 +998,7 @@
         const a = ALOJ[b.yk]; if (!a) return;
         alojDaZona(b.z, np).filter(o => o.g >= np && o.e >= 1 && o.p < a.p).forEach(o => { const v = (a.p - o.p) * b.n; if (!best || v > best.v) best = { bi, o, v }; });
       });
-      if (best) out.push({ g: '💶', t: `Na base ${best.bi + 1}, ${best.o.n} também tem estacionamento e poupa ${eur(best.v)}.`, b: { acao: 'usarAloj', bi: best.bi, id: best.o.id, l: 'Trocar de casa' } });
+      if (best) out.push({ g: '💶', t: `Em ${ZONA[S.B[best.bi].z].n}, ${best.o.n} também tem estacionamento e poupa ${eur(best.v)}.`, b: { acao: 'usarAloj', bi: best.bi, id: best.o.id, l: 'Trocar de casa' } });
       if (S.al !== false && S.t > 0 && np <= CAP_TAM[S.t - 1]) out.push({ g: '🚐', t: `Uma ${TAMANHOS[S.t - 1].l} chega para ${np} pessoas, poupa cerca de ${eur((PRECO.aluguer[S.t] - PRECO.aluguer[S.t - 1]) * N)} e passa melhor nas estradas estreitas.`, b: { acao: 'tam', t: S.t - 1, l: `Mudar para ${TAMANHOS[S.t - 1].l}` } });
       const psI = S.B.findIndex(b => b.z === 'ps');
       if (psI >= 0) out.push({ g: '🏝️', t: `Sem o Porto Santo poupa o ferry (${eur(ferryPessoas())}) e ganha 2 dias na Madeira.`, b: { acao: 'tirarBase', bi: psI, l: 'Tirar o Porto Santo' } });
@@ -1012,7 +1012,7 @@
         alojDaZona(b.z, np).filter(o => o.id !== a.id && o.g >= np && o.e >= 1 && o.p > a.p && (o.p - a.p) * b.n <= folga && ((o.pisc && !a.pisc) || o.g > a.g + 1))
           .forEach(o => { const v = (o.pisc ? 2 : 1) * b.n; if (!best || v > best.v) best = { bi, o, v, c: (o.p - a.p) * b.n }; });
       });
-      if (best) out.push({ g: '✨', t: `Sobra margem no orçamento. Na base ${best.bi + 1}, ${best.o.n} ${best.o.pisc ? 'tem piscina' : 'tem mais espaço'} e custa mais ${eur(best.c)}.`, b: { acao: 'usarAloj', bi: best.bi, id: best.o.id, l: 'Escolher esta casa' } });
+      if (best) out.push({ g: '✨', t: `Sobra margem no orçamento. Em ${ZONA[S.B[best.bi].z].n}, ${best.o.n} ${best.o.pisc ? 'tem piscina' : 'tem mais espaço'} e custa mais ${eur(best.c)}.`, b: { acao: 'usarAloj', bi: best.bi, id: best.o.id, l: 'Escolher esta casa' } });
       if (!R.includes('j') && pesR * (REF.j.fora - REF.j.casa) <= folga) out.push({ g: '🍷', t: `Dá para jantar fora todas as noites, por mais ${eur(pesR * (REF.j.fora - REF.j.casa))}. Sugerimos sempre um restaurante perto da casa.`, b: { acao: 'refeicao', k: 'j', l: 'Jantar fora' } });
       if (!S.B.some(b => b.z === 'ps') && N >= 5 && ferryPessoas() <= folga) out.push({ g: '🏝️', t: `Pode trocar 2 noites da Madeira por 2 no Porto Santo, com 9 km de praia. O ferry custa cerca de ${eur(ferryPessoas())}.`, b: { acao: 'porBaseZ', z: 'ps', l: 'Juntar o Porto Santo' } });
     }
@@ -1103,7 +1103,7 @@
     const serra = its.filter(id => SERRA.has(id)).map(id => POI[id].n);
     return `<details class="planob"><summary>☔ Plano B para chuva ou nevoeiro</summary>
       ${serra.length ? `<p class="nota">${esc(lista(serra))} ${serra.length > 1 ? 'ficam' : 'fica'} na serra, onde o nevoeiro é frequente. Veja a previsão antes de subir; se estiver fechado, troque com um dia de sol.</p>` : ''}
-      ${cobertos.length ? `<p class="nota">Sítios cobertos aqui perto:</p><ul>${cobertos.map(([p, t]) => `<li><span><b>${esc(p.n)}</b> <small>${fmtH(p.h)}${b.z === 'ps' ? '' : t < 5 ? ' · junto à base' : ` · ${t} min da base`}${p.e ? ` · ${p.e} €` : ''}${ondeEsta[p.id] ? ` · está no dia ${ondeEsta[p.id]}` : ''}</small></span><button class="btn peq" data-acao="porAqui" data-bi="${bi}" data-di="${m.di}" data-id="${p.id}">${ondeEsta[p.id] ? 'Trazer para este dia' : 'Pôr neste dia'}</button></li>`).join('')}</ul>` : ''}
+      ${cobertos.length ? `<p class="nota">Sítios cobertos aqui perto:</p><ul>${cobertos.map(([p, t]) => `<li><span><b>${esc(p.n)}</b> <small>${fmtH(p.h)}${b.z === 'ps' ? '' : t < 5 ? ' · junto à casa' : ` · ${t} min da casa`}${p.e ? ` · ${p.e} €` : ''}${ondeEsta[p.id] ? ` · está no dia ${ondeEsta[p.id]}` : ''}</small></span><button class="btn peq" data-acao="porAqui" data-bi="${bi}" data-di="${m.di}" data-id="${p.id}">${ondeEsta[p.id] ? 'Trazer para este dia' : 'Pôr neste dia'}</button></li>`).join('')}</ul>` : ''}
       ${b.z !== 'ps' ? '<p class="nota">O tempo muda muito de uma costa para a outra. Se chover aqui, veja a previsão do outro lado da ilha.</p>' : ''}
       <a class="btn link" href="https://www.ipma.pt/pt/otempo/prev.localidade.hora/" target="_blank" rel="noopener">Previsão hora a hora no IPMA</a>
     </details>`;
@@ -1111,7 +1111,7 @@
   function cartaoImprevistos() {
     const temPS = S.B.some(b => b.z === 'ps'), nPq = D.parques.filter(x => x[3] >= S.t).length;
     const L = [
-      ['☔', 'Chuva ou nevoeiro', 'Cada dia tem um plano B com sítios cobertos perto da base. Na serra o tempo muda depressa, por isso vale a pena subir cedo.'],
+      ['☔', 'Chuva ou nevoeiro', 'Cada dia tem um plano B com sítios cobertos perto da casa. Na serra o tempo muda depressa, por isso vale a pena subir cedo.'],
       ['💨', 'Vento forte', `Com vento o aeroporto às vezes desvia voos${temPS ? ' e o ferry do Porto Santo pode não sair' : ''}. Não deixe para o último dia o que não quer perder.`],
       ['🥾', 'Levadas fechadas', 'Depois de chuva forte ou de incêndios algumas levadas fecham. O estado de cada percurso está no site do IFCN.', 'https://ifcn.madeira.gov.pt/pt/', 'Abrir o IFCN'],
       ['🅿️', 'Parque cheio', `O mapa tem ${nPq} parques grátis onde cabe a sua autocaravana. Abra o mapa e procure o mais perto.`],
@@ -1150,16 +1150,16 @@
       <h2>O seu plano</h2>
       <div class="resumo">
         <span>📅 ${fmtCurta.format(parseISO(S.s))} a ${fmtCurta.format(parseISO(fim))}</span>
-        <span>${dias} dias · ${N} noites</span><span>${S.B.length} base${S.B.length > 1 ? 's' : ''}</span>
+        <span>${dias} dias · ${N} noites</span><span>${S.B.length} casa${S.B.length > 1 ? 's' : ''}</span>
         <span>${horas(S.r)} h por dia</span><span>${TAMANHOS[S.t].l}</span>
         <span>${refs() ? `🍽️ ${lista(REFEICOES.filter(r => refs().includes(r.k)).map(r => r.l.toLowerCase()))} fora` : '🍳 refeições em casa'}</span>
         <span>${S.a} adulto${S.a > 1 ? 's' : ''}${S.c ? ` · ${S.c} criança${S.c > 1 ? 's' : ''}` : ''}</span>
       </div>
       <div class="reco">${recTotal > dias
-        ? `Para ver com calma tudo o que escolheu recomendamos <b>${recTotal} dias</b>. Tem ${dias}: o que não couber fica em "Mais sítios", em cada base.`
+        ? `Para ver com calma tudo o que escolheu recomendamos <b>${recTotal} dias</b>. Tem ${dias}: o que não couber fica em "Mais sítios", em cada zona.`
         : `Para o que escolheu recomendamos <b>${recTotal} dias</b>. Tem ${dias}, por isso há tempo de sobra para descansar ou acrescentar sítios.`}
         <div class="medidor" title="dias que tem / dias recomendados"><i class="${recTotal > dias ? 'mais' : ''}" style="width:${pct}%"></i></div></div>
-      <div class="dormir-aviso"><b>Onde dormir:</b> na Madeira não há parques de autocaravanas. Em cada base sugerimos um alojamento Your Key com estacionamento. Os parques grátis do mapa são para estacionar durante o dia.</div>
+      <div class="dormir-aviso"><b>Onde dormir:</b> na Madeira não há parques de autocaravanas. Em cada zona sugerimos um alojamento Your Key com estacionamento. Os parques grátis do mapa são para estacionar durante o dia.</div>
       <h4>A ter em conta nas suas datas</h4>
       <ul class="alertas">${alertasViagem(S.s, N, S.B.some(b => b.z === 'ps')).map(a => `<li><span>${a[0]}</span><span>${esc(a[1])}</span></li>`).join('')}</ul>
     </div>`;
@@ -1173,7 +1173,7 @@
       const diasBase = metas.filter(m => m.bi === bi);
       h += `<article class="cartao base" data-bi="${bi}">
         <div class="base-cab"><span class="num">${bi + 1}</span>
-          <h3>${esc(z.n)}<small>Base em ${esc(z.base)} · ${fmtCurta.format(parseISO(ini))} a ${fmtCurta.format(parseISO(sai))}</small></h3>
+          <h3>${esc(z.n)}<small>Casa perto de ${esc(z.base)} · ${fmtCurta.format(parseISO(ini))} a ${fmtCurta.format(parseISO(sai))}</small></h3>
           <div class="noites"><button data-acao="noite" data-bi="${bi}" data-d="-1" ${b.n <= 1 ? 'disabled' : ''} aria-label="Menos uma noite">−</button>${b.n} noite${b.n > 1 ? 's' : ''}<button data-acao="noite" data-bi="${bi}" data-d="1" aria-label="Mais uma noite">+</button></div>
         </div>
         <p class="recobase">Para o que escolheu nesta zona recomendamos <b>${recBase[bi]} dia${recBase[bi] > 1 ? 's' : ''}</b>.</p>
@@ -1213,7 +1213,7 @@
                 <button data-acao="tirar" data-bi="${bi}" data-di="${m.di}" data-id="${id}">Tirar</button>
                 ${btnG(p, 'g-item')}
               </div></li>`;
-          })).join('')}</ol>` : ''}${its.length ? rotaGoogle(m, bi) : `<p class="vazio">${m.tipo.includes('artida') ? 'Dia de devolver a autocaravana. Aproveite a manhã perto da base.' : 'Dia livre. Descanse ou junte um sítio da lista abaixo.'}</p>`}
+          })).join('')}</ol>` : ''}${its.length ? rotaGoogle(m, bi) : `<p class="vazio">${m.tipo.includes('artida') ? 'Dia de devolver a autocaravana. Aproveite a manhã perto da casa.' : 'Dia livre. Descanse ou junte um sítio da lista abaixo.'}</p>`}
           ${planoBHTML(m, bi)}
         </section>`;
       });
@@ -1222,8 +1222,8 @@
       const linhaPor = id => `<li><span><b>${esc(POI[id].n)}</b> <small>${fmtH(POI[id].h)}</small></span>
         <select data-acao="por" data-id="${id}" data-de="${bi}"><option value="">Pôr no dia...</option>${opcoesDias}</select></li>`;
       if (extra.length || out.length) {
-        h += `<details class="mais"><summary>Mais sítios perto desta base (${extra.length + out.length})</summary>
-          ${extra.length ? `<p class="nota">Do que escolheu, sem tempo nos dias desta base:</p><ul>${extra.map(linhaPor).join('')}</ul>` : ''}
+        h += `<details class="mais"><summary>Mais sítios nesta zona (${extra.length + out.length})</summary>
+          ${extra.length ? `<p class="nota">Do que escolheu, sem tempo nos dias desta zona:</p><ul>${extra.map(linhaPor).join('')}</ul>` : ''}
           ${out.length ? `<p class="nota">Outros sítios aqui perto:</p><ul>${out.map(linhaPor).join('')}</ul>` : ''}</details>`;
       }
       const recs = D.recs.filter(x => 'rcb'.includes(x[4])).map(x => [km(ref2(b), { lat: x[0], lng: x[1] }), x]).filter(r => r[0] < 8).sort((p, q) => p[0] - q[0]).slice(0, 5);
@@ -1231,16 +1231,16 @@
         h += `<details class="mais"><summary>Dicas Your Key para comer e beber perto (${recs.length})</summary><ul>${recs.map(r => `<li><span><b>${esc(r[1][2])}</b> <small>${esc(r[1][3])}</small></span><small>${fmtDist(r[0])}</small></li>`).join('')}</ul></details>`;
       }
       h += `<div class="pop-acoes" style="margin-top:.6rem">
-        <button class="btn link" data-acao="refazer" data-bi="${bi}">Reorganizar os dias desta base</button>
-        ${S.B.length > 1 ? `<button class="btn link" data-acao="tirarBase" data-bi="${bi}">Tirar esta base</button>` : ''}</div>
+        <button class="btn link" data-acao="refazer" data-bi="${bi}">Reorganizar os dias desta zona</button>
+        ${S.B.length > 1 ? `<button class="btn link" data-acao="tirarBase" data-bi="${bi}">Tirar esta zona</button>` : ''}</div>
       </article>`;
     });
 
     h += cartaoImprevistos();
     const livres = D.zonas.filter(z => !S.B.some(b => b.z === z.id) && (z.id !== 'ps' || totalNoites() >= 3));
     h += `<div class="cartao">
-      ${livres.length ? `<label class="form">Acrescentar uma base em <select data-acao="porBase"><option value="">escolher zona...</option>${livres.map(z => `<option value="${z.id}">${esc(z.n)} (${esc(z.base)})</option>`).join('')}</select></label>
-      <p class="nota">Acrescentar ou tirar uma base refaz a distribuição dos dias.</p>` : ''}
+      ${livres.length ? `<label class="form">Dormir também noutra zona <select data-acao="porBase"><option value="">escolher zona...</option>${livres.map(z => `<option value="${z.id}">${esc(z.n)} (${esc(z.base)})</option>`).join('')}</select></label>
+      <p class="nota">Acrescentar ou tirar uma zona refaz a distribuição dos dias.</p>` : ''}
       <div class="acoes-plano">
         <button class="btn ouro" data-acao="partilhar">Link e QR para o telemóvel</button>
         <button class="btn" data-acao="imprimir">Imprimir ou PDF</button>
@@ -1269,7 +1269,7 @@
       const diasZ = Math.max(1, Math.round(nec / hDia * 2) / 2);
       if (z.id === 'ps') totPS += diasZ; else totMad += diasZ;
       return `<article class="cartao zona"><h3>${esc(z.n)} <small>${String(diasZ).replace('.', ',')} dia${diasZ > 1 ? 's' : ''}</small></h3>
-        <p class="nota">Base sugerida: ${esc(z.base)}. ${alojDaZona(z.id, 2).length} alojamento${alojDaZona(z.id, 2).length === 1 ? '' : 's'} Your Key nesta zona.</p>
+        <p class="nota">Bom sítio para dormir: ${esc(z.base)}. ${alojDaZona(z.id, 2).length} alojamento${alojDaZona(z.id, 2).length === 1 ? '' : 's'} Your Key nesta zona.</p>
         <ul>${ps.map(p => `<li data-acao="focoPoi" data-id="${p.id}"><b>${esc(p.n)}</b><span>${fmtH(p.h)}</span></li>`).join('')}</ul></article>`;
     });
     $('#explorarIntro').innerHTML = `Para ver tudo com calma recomendamos cerca de <b>${Math.round(totMad)} dias na Madeira</b> e <b>${totPS} no Porto Santo</b>, a 7 horas por dia. Ao lado de cada zona está o tempo que ela merece; ao lado de cada sítio, o tempo para o visitar. Toque num sítio para o ver no mapa.`;
@@ -1389,17 +1389,17 @@
       }
       case 'tirar': S.B[bi].d[di] = S.B[bi].d[di].filter(x => x !== id); S.B[bi].x.unshift(id); atualizar(); break;
       case 'trocarAloj': S.B[bi].yk = +el.value; reordenarCasa(bi); atualizar(); break;
-      case 'usarAloj': S.B[bi].yk = +id; reordenarCasa(bi); map.closePopup(); atualizar(); toast('Alojamento escolhido para a base ' + (bi + 1) + '.'); break;
+      case 'usarAloj': S.B[bi].yk = +id; reordenarCasa(bi); map.closePopup(); atualizar(); toast('Alojamento escolhido em ' + ZONA[S.B[bi].z].n + '.'); break;
       case 'verAloj': focar(ALOJ[id].lat, ALOJ[id].lng, marcadorAloj[id]); break;
       case 'focoPoi': focarPoi(id); break;
-      case 'refazer': encher(bi, prioridade([...S.B[bi].d.flat(), ...S.B[bi].x])); atualizar(); toast('Dias da base ' + (bi + 1) + ' reorganizados.'); break;
+      case 'refazer': encher(bi, prioridade([...S.B[bi].d.flat(), ...S.B[bi].x])); atualizar(); toast('Dias de ' + ZONA[S.B[bi].z].n + ' reorganizados.'); break;
       case 'tirarBase': {
         const zs = S.B.filter((_, i) => i !== bi).map(b => b.z);
-        replanear(zs); toast('Base tirada. As noites e os sítios foram redistribuídos.'); break;
+        replanear(zs); toast('Zona tirada. As noites e os sítios foram redistribuídos.'); break;
       }
       case 'porBase': {
         if (!el.value) return;
-        replanear([...S.B.map(b => b.z), el.value]); toast('Base acrescentada. Os dias foram redistribuídos.'); break;
+        replanear([...S.B.map(b => b.z), el.value]); toast('Zona acrescentada. Os dias foram redistribuídos.'); break;
       }
       case 'addPoi': adicionarPoi(id); break;
       case 'porAqui': {
@@ -1407,7 +1407,7 @@
         S.B[bi].d[di] = ordenarDia(bi, di, [...S.B[bi].d[di], id]);
         atualizar(); toast(`${POI[id].n} entrou no dia.`); break;
       }
-      case 'porBaseZ': replanear([...S.B.map(b => b.z), el.dataset.z]); toast('Base acrescentada. Os dias foram redistribuídos.'); break;
+      case 'porBaseZ': replanear([...S.B.map(b => b.z), el.dataset.z]); toast('Zona acrescentada. Os dias foram redistribuídos.'); break;
       case 'orc': S.o = Math.max(0, +el.value || 0); atualizar(); break;
       case 'refeicao': {
         const k = el.dataset.k, R = refs();
@@ -1420,7 +1420,7 @@
       case 'passarNoite': {
         const de = +el.dataset.de, para = +el.dataset.para;
         S.B[de].n--; S.B[para].n++; normalizar(); arrumarExtras(de); arrumarExtras(para);
-        atualizar(); toast(`Uma noite passou para a base ${para + 1}. As datas das reservas mudaram.`); break;
+        atualizar(); toast(`Uma noite passou para ${ZONA[S.B[para].z].n}. As datas das reservas mudaram.`); break;
       }
       case 'tam': S.t = UI.t = +el.dataset.t; renderFormulario(); construirCamadas(); atualizar(); toast(`Autocaravana: ${TAMANHOS[S.t].l}.`); break;
       case 'partilhar': partilhar(); break;
@@ -1444,12 +1444,12 @@
     const p = POI[id];
     let best = -1, bt = Infinity;
     S.B.forEach((b, bi) => { const t = tv('Z' + b.z, id); if (t != null && t < bt) { bt = t; best = bi; } });
-    if (best < 0) { toast('Para este sítio acrescente uma base no Porto Santo.'); return; }
+    if (best < 0) { toast('Para este sítio acrescente o Porto Santo às zonas onde dorme.'); return; }
     S.B.forEach(b => (b.x = b.x.filter(x => x !== id)));
     S.B[best].x.unshift(id); arrumarExtras(best);
     map.closePopup(); atualizar();
     const ficou = S.B[best].x.includes(id);
-    toast(ficou ? `Sem tempo livre na base ${best + 1}: ${p.n} ficou em "Mais sítios".` : `${p.n} entrou no plano.`);
+    toast(ficou ? `Sem tempo livre em ${ZONA[S.B[best].z].n}: ${p.n} ficou em "Mais sítios".` : `${p.n} entrou no plano.`);
   }
   async function partilhar() {
     const url = await linkPlano();
