@@ -901,7 +901,10 @@
   function abrirLimpar() {
     const d = $('#dlgLimpar');
     d.querySelector('.apagar-plano').hidden = !S;
-    d.querySelector('[name=apagar]').checked = false;
+    d.querySelector('[name=manter]').checked = false;
+    d.querySelector('.txt-limpar').textContent = S
+      ? 'O plano que criou é apagado e o formulário volta ao início, com as datas e o orçamento. Não dá para desfazer.'
+      : 'Tudo o que escolheu neste formulário volta ao início, incluindo as datas e o orçamento. Não dá para desfazer.';
     d.returnValue = '';
     d.showModal();
   }
@@ -1505,7 +1508,7 @@
   $('#dlgLimpar').addEventListener('close', () => {
     const d = $('#dlgLimpar');
     if (d.returnValue !== 'sim') return;
-    const apagar = !!S && d.querySelector('[name=apagar]').checked;
+    const apagar = !!S && !d.querySelector('[name=manter]').checked;
     limparFormulario();
     if (apagar) apagarPlano();
     if (!S) { construirCamadas(); renderAluguer(); }
