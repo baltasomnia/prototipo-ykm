@@ -63,7 +63,8 @@
 
   // ---------- estado ----------
   let S = null; // o plano
-  const UI = { i: new Set(['natureza', 'miradouros', 'praias']), r: 7, t: 0, nb: 0, zs: new Set(), ref: new Set(['a', 'j']), tab: 'planear' };
+  const uiInicial = () => ({ i: new Set(['natureza', 'miradouros', 'praias']), r: 7, t: 0, nb: 0, zs: new Set(), ref: new Set(['a', 'j']) });
+  const UI = { ...uiInicial(), tab: 'planear' };
 
   // ---------- utilidades ----------
   const DIA_MS = 864e5;
@@ -644,16 +645,45 @@
         + ($('#form').ps.checked && !sg.ps ? ' Com menos de 3 noites o Porto Santo fica de fora.' : '');
     } else $('#notaBases').textContent = '';
     $('#chipsZonas').innerHTML = D.zonas.filter(z => z.id !== 'ps').map(z => `<button type="button" class="chip" data-zona="${z.id}" aria-pressed="${UI.zs.has(z.id)}">${esc(z.n)} <small>(${esc(z.base)})</small></button>`).join('');
+    limitesDatas(f);
     const luz = f.ini.value ? luzH(f.ini.value) : 0;
     $('#notaRitmo').textContent = 'Conta com a estrada entre sítios. Com 8 h de sono, o máximo são 16 h.'
       + (luz ? ` Nas suas datas há cerca de ${fmtH(luz)} de luz por dia${UI.r > luz + NOITE_H ? `: pomos os sítios até ${fmtH(NOITE_H)} depois do pôr do sol e as outras horas ficam livres para jantar e passear` : ''}.` : '');
   }
+  // ---------- datas: limites e erros a vermelho (formulário do plano e pedido de aluguer) ----------
+  const hojeISO = () => { const h = new Date(); return iso(new Date(Date.UTC(h.getFullYear(), h.getMonth(), h.getDate()))); };
+  const datasIniciais = () => { const ini = addDias(hojeISO(), 30); return [ini, addDias(ini, 7)]; };
+  const MSG_DATAS = {
+    form: { falta: 'Indique a chegada e a partida.', passado: 'A chegada não pode ser antes de hoje.', ordem: 'A partida tem de ser depois da chegada.', max: 30 },
+    orc: { falta: 'Indique quando quer levantar e entregar a autocaravana.', passado: 'Não dá para levantar a autocaravana antes de hoje.', ordem: 'A entrega tem de ser depois do levantamento.', max: 0 },
+  };
+  function limitesDatas(f) {
+    const hoje = hojeISO();
+    f.ini.min = hoje;
+    f.fim.min = addDias(f.ini.value && f.ini.value > hoje ? f.ini.value : hoje, 1);
+  }
+  function marcarDatas(f, maus, msg) {
+    [f.ini, f.fim].forEach(x => { const m = maus.includes(x); x.classList.toggle('mau', m); x.setAttribute('aria-invalid', m ? 'true' : 'false'); });
+    const p = f.querySelector('.erro-datas');
+    p.textContent = msg ? '⚠️ ' + msg : ''; p.hidden = !msg;
+  }
+  // devolve true se as datas servem; no envio também avisa e mostra as datas
+  function validarDatas(f, envio) {
+    const M = MSG_DATAS[f.id], s = f.ini.value, e = f.fim.value, hoje = hojeISO();
+    let msg = '', maus = [];
+    if (!s || !e) { msg = M.falta; maus = [!s && f.ini, !e && f.fim].filter(Boolean); }
+    else if (s < hoje) { msg = M.passado; maus = e <= s || e < hoje ? [f.ini, f.fim] : [f.ini]; }
+    else if (difDias(s, e) < 1) { msg = M.ordem; maus = [f.ini, f.fim]; }
+    else if (M.max && difDias(s, e) > M.max) { msg = `Para este protótipo o máximo são ${M.max} noites.`; maus = [f.ini, f.fim]; }
+    limitesDatas(f);
+    marcarDatas(f, maus, msg);
+    if (msg && envio) { toast(msg); f.ini.closest('.linha2').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    return !msg;
+  }
   function lerFormulario() {
     const f = $('#form');
-    let s = f.ini.value, e = f.fim.value;
-    if (!s || !e) return null;
-    if (difDias(s, e) < 1) { toast('A partida tem de ser depois da chegada.'); return null; }
-    if (difDias(s, e) > 30) { toast('Para este protótipo o máximo são 30 noites.'); return null; }
+    if (!validarDatas(f, true)) return null;
+    const s = f.ini.value, e = f.fim.value;
     return {
       s, e, a: Math.max(1, +f.a.value || 2), c: Math.max(0, +f.c.value || 0), r: UI.r, t: UI.t,
       i: [...UI.i], ps: f.ps.checked, nb: UI.nb, zs: [...UI.zs], o: Math.max(0, +f.o.value || 0), al: f.al.checked, ref: REFEICOES.map(r => r.k).filter(k => UI.ref.has(k)).join(''),
@@ -662,9 +692,26 @@
   function preencherFormulario() {
     if (!S) return;
     const f = $('#form');
+    marcarDatas(f, [], '');
     f.ini.value = S.s; f.fim.value = addDias(S.s, totalNoites()); f.a.value = S.a; f.c.value = S.c; f.ps.checked = S.ps; f.o.value = S.o || ''; f.al.checked = S.al !== false;
     UI.ref = new Set(refs()); UI.i = new Set(S.i); UI.r = horas(S.r); UI.t = S.t; UI.nb = S.nb; UI.zs = new Set(S.zs);
     renderFormulario();
+  }
+
+  function limparFormulario() {
+    const f = $('#form'), [ini, fim] = datasIniciais();
+    f.reset(); // volta aos valores do HTML: 2 adultos, 0 crianças, 7 h, sem Porto Santo, com aluguer, sem orçamento
+    f.ini.value = ini; f.fim.value = fim;
+    f.querySelector('details.manual').open = false;
+    Object.assign(UI, uiInicial());
+    marcarDatas(f, [], '');
+    renderFormulario();
+  }
+  function apagarPlano() {
+    S = null;
+    try { localStorage.removeItem('ykm-plano'); } catch (e) { /* */ }
+    history.replaceState(null, '', location.pathname);
+    renderPlano(); desenharPlano();
   }
 
   // ---------- bases sugeridas ----------
@@ -1040,10 +1087,11 @@
     if (S) { f.ini.value = S.s; f.fim.value = addDias(S.s, totalNoites()); f.p.value = pessoas(); }
     else if (!f.ini.value) { f.ini.value = $('#form').ini.value; f.fim.value = $('#form').fim.value; }
     f.link.closest('label').hidden = !S;
+    limitesDatas(f);
   }
   async function pedirOrcamento(via) {
     const f = $('#orc');
-    if (!f.ini.value || !f.fim.value) { toast('Indique as datas.'); return; }
+    if (!validarDatas(f, true)) return;
     const fr = FROTA[+f.tipo.value];
     const nd = difDias(f.ini.value, f.fim.value);
     const linhas = [
@@ -1161,7 +1209,7 @@
       case 'partilhar': partilhar(); break;
       case 'imprimir': window.print(); break;
       case 'editar': preencherFormulario(); $('#form').hidden = false; $('#form').scrollIntoView({ behavior: 'smooth' }); break;
-      case 'novo': S = null; try { localStorage.removeItem('ykm-plano'); } catch (e) { /* */ } history.replaceState(null, '', location.pathname); renderPlano(); desenharPlano(); break;
+      case 'novo': apagarPlano(); break;
       case 'irAluguer': irPara('aluguer'); break;
       case 'escolherCarro': UI.t = +el.dataset.t; if (S) { S.t = UI.t; guardar(); renderPlano(); } renderFormulario(); construirCamadas(); renderAluguer(); break;
       default: return;
@@ -1213,6 +1261,7 @@
     const el = e.target;
     if (el.matches('select[data-acao], input[data-acao]')) acao(el, e);
     if (el.closest('#form') && ['ini', 'fim', 'ps'].includes(el.name)) renderFormulario();
+    if (el.closest('#form, #orc') && ['ini', 'fim'].includes(el.name)) validarDatas(el.form);
     if (el.matches('[data-camada]')) mostrarCamada(el.dataset.camada, el.checked);
     if (el.id === 'so24' || el.id === 'soCabe') construirCamadas();
   });
@@ -1229,6 +1278,23 @@
     try { await navigator.clipboard.writeText($('#linkPlano').value); toast('Link copiado.'); }
     catch (e) { $('#linkPlano').select(); document.execCommand('copy'); toast('Link copiado.'); }
   });
+  $('#limparForm').addEventListener('click', () => {
+    const d = $('#dlgLimpar');
+    d.querySelector('.apagar-plano').hidden = !S;
+    d.querySelector('[name=apagar]').checked = false;
+    d.returnValue = '';
+    d.showModal();
+  });
+  $('#dlgLimpar').addEventListener('close', () => {
+    const d = $('#dlgLimpar');
+    if (d.returnValue !== 'sim') return;
+    const apagar = !!S && d.querySelector('[name=apagar]').checked;
+    limparFormulario();
+    if (apagar) apagarPlano();
+    if (!S) { construirCamadas(); renderAluguer(); }
+    $('#form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toast(apagar ? 'Opções limpas e plano apagado.' : S ? 'Opções limpas. O plano fica como estava até criar outro.' : 'Opções limpas.');
+  });
   $('#fab').addEventListener('click', () => abrirMapa(true));
   $('#fecharMapa').addEventListener('click', () => abrirMapa(false));
   window.addEventListener('hashchange', async () => {
@@ -1243,8 +1309,8 @@
     catch (e) { toast('Não foi possível abrir este plano.'); return false; }
   }
   (async function arranque() {
-    const hoje = new Date(), ini = iso(new Date(Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 30)));
-    $('#form').ini.value = ini; $('#form').fim.value = addDias(ini, 7);
+    const [ini, fim] = datasIniciais();
+    $('#form').ini.value = ini; $('#form').fim.value = fim;
     renderFormulario();
     let tem = await carregarDoLink();
     if (!tem) {

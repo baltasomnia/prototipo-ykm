@@ -4,6 +4,7 @@
   --ouro:#C9A45C; --ouro-claro:#E9D3A0; --ouro-esc:#A8843E;
   --fundo:#F6F4EF; --cartao:#FFFFFF; --tinta:#1F2A2C; --suave:#617176; --linha:#E4E0D6;
   --agua:#2F80C1; --wc:#7A5AA6; --duche:#168F8F; --parque:#3D8B4F; --aloj:#B8913F; --poi:#D0573A; --rec:#B5487A; --aviso:#C98A00;
+  --erro:#C0392B; --erro-fundo:#FDEEEC;
   --raio:14px; --sombra:0 6px 24px rgba(11,50,58,.10);
   --painel:440px;
 }
@@ -290,3 +291,16 @@ dialog::backdrop{background:rgba(11,50,58,.55)}
 .item.refeicao .nome:hover{text-decoration:none}
 .item.refeicao a{color:var(--yk-600)}
 .dica{background:var(--yk-900);color:var(--ouro-claro);font-size:.7rem;padding:.05rem .35rem;border-radius:6px;font-weight:700}
+
+/* datas erradas: vermelho, borda grossa e mensagem com sinal, para nao depender so da cor */
+.form input.mau{border:2px solid var(--erro);background:var(--erro-fundo);color:var(--erro)}
+.form input.mau:focus{outline:2px solid var(--erro);border-color:var(--erro)}
+.form label:has(> input.mau){color:var(--erro)}
+.erro-datas{color:var(--erro);background:var(--erro-fundo);border-left:4px solid var(--erro);padding:.45rem .65rem;border-radius:6px;font-weight:700;font-size:.9rem;margin:.2rem 0 .6rem}
+
+/* limpar as opcoes */
+.btn.link.limpar{display:flex;margin:.5rem auto 0}
+.btn.perigo{background:var(--erro);border-color:var(--erro);color:#fff}
+.btn.perigo:hover{background:#a5301f;border-color:#a5301f}
+.dlg .linha2{margin-top:.8rem}
+.dlg .btn{min-height:44px}
