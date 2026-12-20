@@ -4,6 +4,7 @@ Uso: python tools/build_data.py <pasta_das_fontes>
 
 A pasta das fontes tem:
   osm/raw.json        resposta do Overpass (agua, wc, duches, parques)
+  osm/comer.json      resposta do Overpass: amenity=restaurant|cafe com nome (opcional)
   osrm.json           tabela de tempos do OSRM entre bases e pontos
   osrm_pts.txt        linha 1: ids pela ordem da tabela
   ykm/sq/1572474898.json                   alojamentos Your Key (coordenadas, fotos, comodidades)
@@ -142,7 +143,37 @@ def main(fontes):
         dsc = re.sub(r'\s+', ' ', dsc).strip()
         if len(dsc) > 160:
             dsc = dsc[:157].rsplit(' ', 1)[0] + '...'
-        recs.append([r5(float(c.group(2))), r5(float(c.group(1))), nome, dsc])
+        # o icone que ela escolheu no Google My Maps diz o que e: r restaurante, c cafe, b bar, x outro (miradouro, praia...)
+        ic = re.search(r'<styleUrl>#?icon-(\d+)', pm)
+        ic = ic.group(1) if ic else ''
+        tipo = {'1577': 'r', '1835': 'r', '1651': 'r', '1534': 'c', '1705': 'c', '1517': 'b', '1798': 'b'}.get(ic, 'x')
+        if tipo == 'r' and re.search(r'breakfast|brunch|cake|pastr|pastelaria|padaria|bakery', nome + ' ' + dsc, re.I):
+            tipo = 'c'
+        recs.append([r5(float(c.group(2))), r5(float(c.group(1))), nome, dsc, tipo])
+
+    # ---------- Restaurantes e cafes do OSM (para onde nao ha dica Your Key) ----------
+    COZINHA = {'regional': 'regional', 'local': 'regional', 'portuguese': 'portuguesa', 'italian': 'italiana',
+               'pizza': 'pizza', 'fish': 'peixe', 'seafood': 'peixe e marisco', 'burger': 'hambúrgueres',
+               'steak_house': 'carne', 'grill': 'grelhados', 'sushi': 'sushi', 'japanese': 'japonesa',
+               'chinese': 'chinesa', 'indian': 'indiana', 'vegetarian': 'vegetariana', 'vegan': 'vegana',
+               'cake': 'pastelaria', 'coffee_shop': 'café', 'sandwich': 'sandes', 'ice_cream': 'gelados',
+               'mediterranean': 'mediterrânica', 'international': 'internacional', 'brazilian': 'brasileira'}
+    comer = []
+    fc = os.path.join(fontes, 'osm', 'comer.json')
+    if os.path.exists(fc):
+        for e in json.load(open(fc, encoding='utf-8'))['elements']:
+            pt = ponto(e)
+            if not pt:
+                continue
+            t = e.get('tags', {})
+            nome = t.get('name', '').strip()
+            if not nome or any(km(pt[0], pt[1], r[0], r[1]) < 0.08 for r in recs):
+                continue  # a dica Your Key ja la esta
+            if re.search(r'meu super|pingo doce|continente|lidl|spar\b|minipre|intermarch|supermercado|mercearia|minimercado', nome, re.I):
+                continue  # supermercados marcados como cafe ou restaurante
+            coz = [COZINHA[c.strip()] for c in t.get('cuisine', '').split(';') if c.strip() in COZINHA]
+            comer.append([r5(pt[0]), r5(pt[1]), nome, 'c' if t.get('amenity') == 'cafe' else 'r',
+                          ', '.join(dict.fromkeys(coz)), t.get('opening_hours', '')[:60]])
 
     # ---------- Tempos de estrada (OSRM) ----------
     ids = open(os.path.join(fontes, 'osrm_pts.txt'), encoding='utf-8').readline().split()
@@ -153,7 +184,7 @@ def main(fontes):
         'gerado': 'OpenStreetMap (ODbL), alojamentos e mapa da Your Key Madeira, tempos OSRM',
         'zonas': zonas, 'pois': pois['pois'], 'avisos': pois['avisos'],
         'agua': agua, 'wc': wc, 'duches': duches, 'parques': parques,
-        'aloj': aloj, 'recs': recs,
+        'aloj': aloj, 'recs': recs, 'comer': comer,
         'tempos': {'ids': ids, 'min': minutos},
     }
     out = os.path.join(RAIZ, 'js', 'data.js')
@@ -163,7 +194,7 @@ def main(fontes):
         f.write(';\n')
     print('agua', len(agua), '| wc', len(wc), '| duches', len(duches), '| parques', len(parques),
           '(grandes', sum(1 for p in parques if p[3] == 2), ', confirmados', sum(1 for p in parques if p[4]), ')',
-          '| aloj', len(aloj), '| recs', len(recs), '| tempos', len(ids), '| bytes', os.path.getsize(out))
+          '| aloj', len(aloj), '| recs', len(recs), '(r/c/b/x', [sum(1 for r in recs if r[4] == t) for t in 'rcbx'], ') | comer', len(comer), '| tempos', len(ids), '| bytes', os.path.getsize(out))
 
 
 if __name__ == '__main__':

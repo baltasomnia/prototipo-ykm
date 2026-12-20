@@ -282,3 +282,11 @@ dialog::backdrop{background:rgba(11,50,58,.55)}
   .ctrl a.g-item{flex:1 1 auto;justify-content:center}
 }
 .rota-g{flex-wrap:wrap;text-align:center}
+
+/* refeições no dia */
+.item.refeicao{background:#fbf7ee;border-radius:10px;padding:.5rem .4rem;margin:.3rem 0;border-top:0}
+.item.refeicao .ord{background:var(--ouro-claro);font-size:.85rem}
+.item.refeicao .nome{cursor:default}
+.item.refeicao .nome:hover{text-decoration:none}
+.item.refeicao a{color:var(--yk-600)}
+.dica{background:var(--yk-900);color:var(--ouro-claro);font-size:.7rem;padding:.05rem .35rem;border-radius:6px;font-weight:700}

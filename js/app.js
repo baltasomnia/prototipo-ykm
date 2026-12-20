@@ -23,7 +23,17 @@
   // ritmo = horas por dia a passear, de 3 a 16 (com 8 h de sono). Links antigos guardavam 0, 1 ou 2.
   const horas = r => (r >= 3 ? Math.min(16, r) : [5, 7, 9][r] ?? 7);
   const nomeRitmo = r => { const h = horas(r); return h <= 5 ? 'calmo' : h <= 8 ? 'normal' : h <= 11 ? 'intenso' : 'muito intenso'; };
-  const NOITE_H = 1.5; // depois do pôr do sol ainda dá para um sítio na vila ou na cidade
+  const NOITE_H = 1.5;
+  // refeições: fora (restaurante sugerido) ou em casa / na autocaravana; preços por adulto, crianças a 60%
+  const REFEICOES = [
+    { k: 'p', l: 'Pequeno-almoço', g: '☕', fora: 7, casa: 3 },
+    { k: 'a', l: 'Almoço', g: '🍽️', fora: 16, casa: 5 },
+    { k: 'j', l: 'Jantar', g: '🍷', fora: 24, casa: 6 },
+  ];
+  const REF = Object.fromEntries(REFEICOES.map(r => [r.k, r]));
+  const ALMOCO_H = 1; // o almoço fora conta no tempo do dia; pequeno-almoço e jantar ficam antes e depois dos passeios
+  const refs = () => (S && S.ref != null ? S.ref : 'aj');
+  const comidaDia = () => REFEICOES.reduce((t, r) => t + (refs().includes(r.k) ? r.fora : r.casa), 0) * (S.a + S.c * 0.6); // depois do pôr do sol ainda dá para um sítio na vila ou na cidade
   function luzH(isoDia, lat = 32.65) {
     const d0 = parseISO(isoDia), doy = Math.floor((d0 - Date.UTC(d0.getUTCFullYear(), 0, 1)) / DIA_MS) + 1;
     const g = 2 * Math.PI / 365 * (doy - 1), r = Math.PI / 180;
@@ -53,7 +63,7 @@
 
   // ---------- estado ----------
   let S = null; // o plano
-  const UI = { i: new Set(['natureza', 'miradouros', 'praias']), r: 7, t: 0, nb: 0, zs: new Set(), tab: 'planear' };
+  const UI = { i: new Set(['natureza', 'miradouros', 'praias']), r: 7, t: 0, nb: 0, zs: new Set(), ref: new Set(['a', 'j']), tab: 'planear' };
 
   // ---------- utilidades ----------
   const DIA_MS = 864e5;
@@ -231,7 +241,7 @@
     }
 
     S = {
-      v: 1, s: P.s, a: P.a, c: P.c, r: P.r, t: P.t, i: ints.slice(), ps: !!P.ps, nb: P.nb || 0, zs: (P.zs || []).slice(), o: P.o || 0, al: P.al !== false,
+      v: 1, s: P.s, a: P.a, c: P.c, r: P.r, t: P.t, i: ints.slice(), ps: !!P.ps, nb: P.nb || 0, zs: (P.zs || []).slice(), o: P.o || 0, al: P.al !== false, ref: P.ref ?? 'aj',
       B: zs.map(z => ({ z, n: noites[z], yk: (alojDaZona(z, P.a + P.c)[0] || {}).id || 0, d: [], x: [] })),
     };
     normalizar();
@@ -263,7 +273,9 @@
           orc = Math.max(1, hDia - viagem);
         }
         if (ult && k > 0) { tipo = tipo ? tipo + ' e partida' : 'Partida'; orc = Math.min(orc, hDia * 0.4); }
-        out.push({ bi, di, k, data: addDias(S.s, k), tipo, orc, viagem });
+        const almoco = refs().includes('a') && k > 0 && orc >= 3 ? ALMOCO_H : 0;
+        orc -= almoco;
+        out.push({ bi, di, k, data: addDias(S.s, k), tipo, orc, viagem, almoco });
         k++;
       });
     });
@@ -368,7 +380,7 @@
   const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
   function compacto() {
     return {
-      v: 1, s: S.s, a: S.a, c: S.c, r: S.r, t: S.t, ps: S.ps ? 1 : 0, nb: S.nb, o: S.o || 0, al: S.al === false ? 0 : 1,
+      v: 1, s: S.s, a: S.a, c: S.c, r: S.r, t: S.t, ps: S.ps ? 1 : 0, nb: S.nb, o: S.o || 0, al: S.al === false ? 0 : 1, ref: refs(),
       i: S.i.map(k => INTERESSES.find(x => x.k === k).c).join(''), zs: S.zs.join(','),
       B: S.B.map(b => [b.z, b.n, b.yk, b.d.map(d => d.join('.')).join('|'), b.x.join('.')]),
     };
@@ -377,7 +389,7 @@
     const ok = id => !!POI[id];
     const lista = s => (s ? s.split('.').filter(ok) : []);
     return {
-      v: 1, s: o.s, a: +o.a || 2, c: +o.c || 0, r: horas(o.r == null ? 1 : +o.r), t: +o.t || 0, ps: !!o.ps, nb: +o.nb || 0, o: +o.o || 0, al: o.al == null ? true : !!o.al,
+      v: 1, s: o.s, a: +o.a || 2, c: +o.c || 0, r: horas(o.r == null ? 1 : +o.r), t: +o.t || 0, ps: !!o.ps, nb: +o.nb || 0, o: +o.o || 0, al: o.al == null ? true : !!o.al, ref: o.ref == null ? 'aj' : String(o.ref).replace(/[^paj]/g, ''),
       i: [...(o.i || '')].map(c => (INTERESSES.find(x => x.c === c) || {}).k).filter(Boolean),
       zs: o.zs ? o.zs.split(',') : [],
       B: o.B.filter(b => ZONA[b[0]]).map(b => ({ z: b[0], n: Math.max(1, +b[1] || 1), yk: +b[2] || 0, d: String(b[3] ?? '').split('|').map(lista), x: lista(b[4]) })),
@@ -466,13 +478,15 @@
   function rotaGoogle(m, bi) {
     const b = S.B[bi], pts = b.d[m.di].map(id => POI[id]);
     if (!pts.length) return '';
+    const alm = refeicoesDia(m, bi).find(x => x.k === 'a'), sitio = alm && sitiosComer(alm.c, 'a')[0];
+    if (sitio) pts.splice(alm.pos, 0, sitio); // o restaurante do almoço entra no percurso
     const ilha = emPS(pts[0]), ult = m.tipo.includes('artida');
     const dorme = ult ? AEROPORTO : ref2(b);
     const q = new URLSearchParams({ api: '1', travelmode: 'driving' });
     const fim = emPS(dorme) === ilha ? dorme : pts.pop();
     q.set('destination', ondeG(fim));
     if (pts.length) q.set('waypoints', pts.slice(0, 9).map(ondeG).join('|'));
-    const n = b.d[m.di].length;
+    const n = b.d[m.di].length + (sitio ? 1 : 0);
     return `<a class="btn peq rota-g" href="https://www.google.com/maps/dir/?${q}" target="_blank" rel="noopener">🗺️ Percurso do dia no Google Maps <small>(${n} ${n > 1 ? 'paragens' : 'paragem'})</small></a>`;
   }
 
@@ -521,7 +535,7 @@
     return `<h4>⭐ ${esc(p.n)}</h4><p><b>${fmtH(p.h)}</b> · ${MOMENTO[p.m]} · ${esc(ZONA[p.z].n)}</p><p>${esc(p.d)}</p>${av}<p class="nota">${pertoHTML(p)}</p>${bt}<div class="pop-acoes">${btnG(p)}</div>`;
   }
   function popRec(x) {
-    return `<h4>🍽️ ${esc(x[2])}</h4>${x[3] ? `<p>${esc(x[3])}</p>` : ''}<p><span class="selo cinza">Dica Your Key</span></p><div class="pop-acoes">${btnG(pX(x))}</div>`;
+    return `<h4>${({ r: '🍽️', c: '☕', b: '🍸' })[x[4]] || '⭐'} ${esc(x[2])}</h4>${x[3] ? `<p>${esc(x[3])}</p>` : ''}<p><span class="selo cinza">Dica Your Key</span></p><div class="pop-acoes">${btnG(pX(x))}</div>`;
   }
   function popAviso(a) {
     return `<h4>⚠️ ${esc(a.n)}</h4><p>${esc(a.d)}</p><p class="nota">Conta para: ${a.ws === 0 ? 'todas as autocaravanas' : a.ws === 1 ? 'autocaravanas a partir de 6 m' : 'autocaravanas com mais de 7,5 m'}.</p>`;
@@ -543,7 +557,8 @@
     camada.pois = L.layerGroup();
     D.pois.forEach(p => { marcadorPoi[p.id] = L.marker([p.lat, p.lng], { icon: pin('⭐', COR.pois) }).bindPopup(() => popPoi(p), { maxWidth: 280 }); camada.pois.addLayer(marcadorPoi[p.id]); });
     camada.recs = grupo(COR.recs, '🍽️');
-    D.recs.forEach(x => camada.recs.addLayer(L.marker([x[0], x[1]], { icon: pin('🍽️', COR.recs) }).bindPopup(() => popRec(x))));
+    const GLIFO_REC = { r: '🍽️', c: '☕', b: '🍸', x: '⭐' };
+    D.recs.forEach(x => camada.recs.addLayer(L.marker([x[0], x[1]], { icon: pin(GLIFO_REC[x[4]] || '⭐', COR.recs) }).bindPopup(() => popRec(x))));
     camada.avisos = L.layerGroup();
     D.avisos.filter(a => a.ws <= t).forEach(a => camada.avisos.addLayer(L.marker([a.lat, a.lng], { icon: pin('⚠️', COR.avisos) }).bindPopup(() => popAviso(a))));
     for (const c of CAMADAS) if (visivel[c.k]) camada[c.k].addTo(map);
@@ -605,6 +620,7 @@
 
   // ---------- formulário ----------
   function renderFormulario() {
+    $('#chipsRef').innerHTML = REFEICOES.map(r => `<button type="button" class="chip" data-ref="${r.k}" aria-pressed="${UI.ref.has(r.k)}">${r.g} ${r.l}</button>`).join('');
     $('#chipsInt').innerHTML = INTERESSES.map(x => `<button type="button" class="chip" data-int="${x.k}" aria-pressed="${UI.i.has(x.k)}">${x.g} ${x.l}</button>`).join('');
     const f = $('#form');
     f.h.value = UI.r;
@@ -640,14 +656,14 @@
     if (difDias(s, e) > 30) { toast('Para este protótipo o máximo são 30 noites.'); return null; }
     return {
       s, e, a: Math.max(1, +f.a.value || 2), c: Math.max(0, +f.c.value || 0), r: UI.r, t: UI.t,
-      i: [...UI.i], ps: f.ps.checked, nb: UI.nb, zs: [...UI.zs], o: Math.max(0, +f.o.value || 0), al: f.al.checked,
+      i: [...UI.i], ps: f.ps.checked, nb: UI.nb, zs: [...UI.zs], o: Math.max(0, +f.o.value || 0), al: f.al.checked, ref: REFEICOES.map(r => r.k).filter(k => UI.ref.has(k)).join(''),
     };
   }
   function preencherFormulario() {
     if (!S) return;
     const f = $('#form');
     f.ini.value = S.s; f.fim.value = addDias(S.s, totalNoites()); f.a.value = S.a; f.c.value = S.c; f.ps.checked = S.ps; f.o.value = S.o || ''; f.al.checked = S.al !== false;
-    UI.i = new Set(S.i); UI.r = horas(S.r); UI.t = S.t; UI.nb = S.nb; UI.zs = new Set(S.zs);
+    UI.ref = new Set(refs()); UI.i = new Set(S.i); UI.r = horas(S.r); UI.t = S.t; UI.nb = S.nb; UI.zs = new Set(S.zs);
     renderFormulario();
   }
 
@@ -686,12 +702,14 @@
     if (S.B.some(b => b.z === 'ps')) L.push({ g: '⛴️', l: 'Ferry do Porto Santo', d: 'ida e volta, só as pessoas', v: ferryPessoas() });
     const ent = S.B.flatMap(b => b.d.flat()).reduce((t, id) => t + (POI[id].e || 0) * (S.a + S.c * 0.5), 0);
     if (ent) L.push({ g: '🎟️', l: 'Entradas', d: 'dos sítios do plano que se pagam', v: ent });
-    L.push({ g: '🍽️', l: 'Comer', d: `${dias} dias, cerca de ${PRECO.comidaA} € por adulto${S.c ? ` e ${PRECO.comidaC} € por criança` : ''}`, v: dias * (S.a * PRECO.comidaA + S.c * PRECO.comidaC) });
+    const fora = REFEICOES.filter(r => refs().includes(r.k)).map(r => r.l.toLowerCase());
+    L.push({ g: '🍽️', l: 'Comer', d: fora.length ? `${lista(fora)} fora; o resto em casa ou na autocaravana` : 'tudo em casa ou na autocaravana', v: N * comidaDia() });
     return { L, hE, total: L.reduce((t, x) => t + x.v, 0) };
   }
   function sugestoes(c) {
     const out = [], N = totalNoites(), np = pessoas(), orc = S.o || 0, folga = orc - c.total;
-    const diaExtra = (S.al !== false ? PRECO.aluguer[S.t] : 0) + S.a * PRECO.comidaA + S.c * PRECO.comidaC;
+    const diaExtra = (S.al !== false ? PRECO.aluguer[S.t] : 0) + comidaDia();
+    const pesR = (S.a + S.c * 0.6) * N, R = refs();
     // onde faltam dias
     const def = S.B.map((b, bi) => ({ bi, f: recDias(bi) - b.n })).sort((p, q) => q.f - p.f);
     const falta = def[0], sobra = def.slice().reverse().find(x => x.f < 0 && S.B[x.bi].n > (S.B[x.bi].z === 'ps' ? 2 : 1));
@@ -727,7 +745,8 @@
       if (S.al !== false && S.t > 0 && np <= CAP_TAM[S.t - 1]) out.push({ g: '🚐', t: `Uma ${TAMANHOS[S.t - 1].l} chega para ${np} pessoas, poupa cerca de ${eur((PRECO.aluguer[S.t] - PRECO.aluguer[S.t - 1]) * N)} e passa melhor nas estradas estreitas.`, b: { acao: 'tam', t: S.t - 1, l: `Mudar para ${TAMANHOS[S.t - 1].l}` } });
       const psI = S.B.findIndex(b => b.z === 'ps');
       if (psI >= 0) out.push({ g: '🏝️', t: `Sem o Porto Santo poupa o ferry (${eur(ferryPessoas())}) e ganha 2 dias na Madeira.`, b: { acao: 'tirarBase', bi: psI, l: 'Tirar o Porto Santo' } });
-      out.push({ g: '🍳', t: `A autocaravana tem cozinha. Cozinhar a bordo em metade das refeições poupa cerca de ${eur((N + 1) * (S.a * PRECO.comidaA + S.c * PRECO.comidaC) * 0.3)}.` });
+      if (R.includes('j')) out.push({ g: '🍳', t: `Jantar em casa ou na autocaravana poupa cerca de ${eur(pesR * (REF.j.fora - REF.j.casa))}.`, b: { acao: 'refeicao', k: 'j', l: 'Jantar em casa' } });
+      else if (R.includes('a')) out.push({ g: '🧺', t: `Um piquenique ao almoço poupa cerca de ${eur(pesR * (REF.a.fora - REF.a.casa))} e deixa mais tempo para passear.`, b: { acao: 'refeicao', k: 'a', l: 'Almoço de piquenique' } });
     }
     if (orc && folga > 0) {
       let best = null;
@@ -737,10 +756,66 @@
           .forEach(o => { const v = (o.pisc ? 2 : 1) * b.n; if (!best || v > best.v) best = { bi, o, v, c: (o.p - a.p) * b.n }; });
       });
       if (best) out.push({ g: '✨', t: `Sobra margem no orçamento. Na base ${best.bi + 1}, ${best.o.n} ${best.o.pisc ? 'tem piscina' : 'tem mais espaço'} e custa mais ${eur(best.c)}.`, b: { acao: 'usarAloj', bi: best.bi, id: best.o.id, l: 'Escolher esta casa' } });
+      if (!R.includes('j') && pesR * (REF.j.fora - REF.j.casa) <= folga) out.push({ g: '🍷', t: `Dá para jantar fora todas as noites, por mais ${eur(pesR * (REF.j.fora - REF.j.casa))}. Sugerimos sempre um restaurante perto da casa.`, b: { acao: 'refeicao', k: 'j', l: 'Jantar fora' } });
       if (!S.B.some(b => b.z === 'ps') && N >= 5 && ferryPessoas() <= folga) out.push({ g: '🏝️', t: `Pode trocar 2 noites da Madeira por 2 no Porto Santo, com 9 km de praia. O ferry custa cerca de ${eur(ferryPessoas())}.`, b: { acao: 'porBaseZ', z: 'ps', l: 'Juntar o Porto Santo' } });
     }
     return (orc && folga < 0 ? [...out, ...plano] : [...plano, ...out]).slice(0, 4);
   }
+  // ---------- refeições no dia ----------
+  // pequeno-almoço só em cafés, jantar só em restaurantes, almoço em qualquer um; as dicas Your Key valem o dobro da distância
+  const TIPOS_REF = { p: 'c', a: 'rc', j: 'r' };
+  const cacheComer = {};
+  function sitiosComer(c, k) {
+    const ch = ondeG(c) + k;
+    if (cacheComer[ch]) return cacheComer[ch];
+    const ilha = emPS(c), L = [];
+    const junta = (x, yk) => {
+      const t = yk ? x[4] : x[3];
+      if (t !== 'r' && t !== 'c') return; // as dicas de miradouros, praias e bares não entram
+      const p = pX(x);
+      if (emPS(p) !== ilha) return;
+      const d = km(c, p);
+      if (d > 6) return;
+      const v = (yk ? d * 0.5 : d + 0.3) * (k === 'a' && t === 'c' ? 1.3 : 1);
+      L.push({ lat: p.lat, lng: p.lng, n: x[2], d, yk, s: yk ? (x[3] ? `“${x[3]}”` : '') : x[4], hor: yk ? '' : x[5], v, certo: TIPOS_REF[k].includes(t) });
+    };
+    D.recs.forEach(x => junta(x, 1));
+    (D.comer || []).forEach(x => junta(x, 0));
+    const certos = L.filter(x => x.certo); // só se não houver café (ou restaurante) perto é que entra o outro tipo
+    return (cacheComer[ch] = (certos.length ? certos : L).sort((a, b) => a.v - b.v).slice(0, 3));
+  }
+  function linhaRefeicao(x) {
+    const r = REF[x.k], [a, ...outras] = sitiosComer(x.c, x.k);
+    const procurar = `https://www.google.com/maps/search/${x.k === 'p' ? 'cafés' : 'restaurantes'}/@${ondeG(x.c)},15z`;
+    return `<li class="item refeicao"><span class="ord">${r.g}</span>
+      <span class="nome">${r.l}${a ? ` · ${esc(a.n)}` : ' fora'}</span><span class="h">${x.k === 'a' ? fmtH(ALMOCO_H) : ''}</span>
+      <span class="perto">${a ? `${a.yk ? '<b class="dica">Dica Your Key</b> ' : ''}${a.s ? esc(a.s) + ' · ' : ''}${fmtDist(a.d)} ${esc(x.de)}${a.hor ? ' · ' + esc(fmtHorario(a.hor)) : ''}` : 'Não conhecemos um sítio para comer aqui perto.'}</span>
+      ${outras.length ? `<span class="perto">Outras opções: ${outras.map(o => `<a href="${gIr(o)}" target="_blank" rel="noopener">${esc(o.n)}</a> (${fmtDist(o.d)})`).join(' · ')}</span>` : ''}
+      <div class="ctrl">${a ? btnG(a, 'g-item') : `<a class="g-item gmaps" href="${procurar}" target="_blank" rel="noopener">🧭 Procurar no Google Maps</a>`}</div></li>`;
+  }
+  // as refeições do dia e a posição de cada uma entre os sítios (-1 antes de tudo, 1e9 no fim)
+  function refeicoesDia(m, bi) {
+    const R = refs(), b = S.B[bi], its = b.d[m.di], out = [];
+    const acorda = m.k === 0 ? null : m.di === 0 ? ref2(S.B[bi - 1]) : ref2(b);
+    if (R.includes('p') && acorda) out.push({ k: 'p', pos: -1, c: acorda, de: 'da casa' });
+    if (m.almoco) {
+      let pos = its.findIndex(id => POI[id].m === 'tarde' || POI[id].m === 'por');
+      if (pos < 0) pos = its.length;
+      if (pos === 0 && its.length > 1) pos = 1; // almoçar logo a seguir ao pequeno-almoço não faz sentido
+      const viz = its[pos - 1] || its[pos];
+      out.push({ k: 'a', pos, c: viz ? POI[viz] : ref2(b), de: viz ? `de ${POI[viz].n}` : 'da casa' });
+    }
+    if (R.includes('j') && !m.tipo.includes('artida')) out.push({ k: 'j', pos: 1e9, c: ref2(b), de: 'da casa' });
+    return out;
+  }
+  function juntarRefeicoes(ml, linhas) {
+    const out = linhas.slice();
+    ml.filter(x => x.pos >= 0 && x.pos < 1e9).forEach(x => out.splice(x.pos, 0, linhaRefeicao(x)));
+    ml.filter(x => x.pos < 0).forEach(x => out.unshift(linhaRefeicao(x)));
+    ml.filter(x => x.pos >= 1e9).forEach(x => out.push(linhaRefeicao(x)));
+    return out;
+  }
+
   function botao(b) {
     const attrs = Object.entries(b).filter(([k]) => k !== 'l' && k !== 'acao').map(([k, v]) => `data-${k}="${esc(String(v))}"`).join(' ');
     return `<button class="btn peq" data-acao="${b.acao}" ${attrs}>${esc(b.l)}</button>`;
@@ -818,6 +893,7 @@
         <span>📅 ${fmtCurta.format(parseISO(S.s))} a ${fmtCurta.format(parseISO(fim))}</span>
         <span>${dias} dias · ${N} noites</span><span>${S.B.length} base${S.B.length > 1 ? 's' : ''}</span>
         <span>${horas(S.r)} h por dia</span><span>${TAMANHOS[S.t].l}</span>
+        <span>${refs() ? `🍽️ ${lista(REFEICOES.filter(r => refs().includes(r.k)).map(r => r.l.toLowerCase()))} fora` : '🍳 refeições em casa'}</span>
         <span>${S.a} adulto${S.a > 1 ? 's' : ''}${S.c ? ` · ${S.c} criança${S.c > 1 ? 's' : ''}` : ''}</span>
       </div>
       <div class="reco">${recTotal > dias
@@ -855,8 +931,9 @@
         const its = b.d[m.di];
         const ref = ALOJ[b.yk] || z;
         const [nas, por] = sol(m.data, ref);
-        const usado = its.reduce((s, id) => s + POI[id].h, 0) + rotaH(Z, its, Z) + m.viagem;
-        const cap = m.orc + m.viagem;
+        const usado = its.reduce((s, id) => s + POI[id].h, 0) + rotaH(Z, its, Z) + m.viagem + m.almoco;
+        const cap = m.orc + m.viagem + m.almoco;
+        const ml = refeicoesDia(m, bi);
         const ev = eventos(m.data).filter(e => !vistos.has(e[1]) && vistos.add(e[1]));
         h += `<section class="dia">
           <div class="dia-cab"><h4>Dia ${m.k + 1} · ${dia(m.data)}</h4>${m.tipo ? `<span class="tipo">${m.tipo}</span>` : ''}</div>
@@ -864,7 +941,7 @@
           <div class="uso"><span>${fmtH(usado)} ocupadas de ${fmtH(cap)}</span><span>${usado > cap + 0.3 ? '⚠️ dia cheio' : ''}</span></div>
           <div class="medidor"><i class="${usado > cap + 0.3 ? 'mais' : ''}" style="width:${Math.min(100, usado / Math.max(cap, 0.5) * 100)}%"></i></div>
           ${ev.length ? `<ul class="alertas">${ev.map(e => `<li><span>${e[0]}</span><span>${esc(e[2])}</span></li>`).join('')}</ul>` : ''}
-          ${its.length ? `<ol class="itens">${its.map((id, j) => {
+          ${its.length || ml.length ? `<ol class="itens">${juntarRefeicoes(ml, its.map((id, j) => {
             const p = POI[id];
             return `<li class="item"><span class="ord">${j + 1}</span>
               <span class="nome" data-acao="focoPoi" data-id="${id}">${esc(p.n)}</span><span class="h">${fmtH(p.h)} · ${MOMENTO[p.m].toLowerCase()}</span>
@@ -877,7 +954,7 @@
                 <button data-acao="tirar" data-bi="${bi}" data-di="${m.di}" data-id="${id}">Tirar</button>
                 ${btnG(p, 'g-item')}
               </div></li>`;
-          }).join('')}</ol>${rotaGoogle(m, bi)}` : `<p class="vazio">${m.tipo.includes('artida') ? 'Dia de devolver a autocaravana. Aproveite a manhã perto da base.' : 'Dia livre. Descanse ou junte um sítio da lista abaixo.'}</p>`}
+          })).join('')}</ol>` : ''}${its.length ? rotaGoogle(m, bi) : `<p class="vazio">${m.tipo.includes('artida') ? 'Dia de devolver a autocaravana. Aproveite a manhã perto da base.' : 'Dia livre. Descanse ou junte um sítio da lista abaixo.'}</p>`}
           ${planoBHTML(m, bi)}
         </section>`;
       });
@@ -890,9 +967,9 @@
           ${extra.length ? `<p class="nota">Do que escolheu, sem tempo nos dias desta base:</p><ul>${extra.map(linhaPor).join('')}</ul>` : ''}
           ${out.length ? `<p class="nota">Outros sítios aqui perto:</p><ul>${out.map(linhaPor).join('')}</ul>` : ''}</details>`;
       }
-      const recs = D.recs.map(x => [km(ref2(b), { lat: x[0], lng: x[1] }), x]).filter(r => r[0] < 8).sort((p, q) => p[0] - q[0]).slice(0, 5);
+      const recs = D.recs.filter(x => 'rcb'.includes(x[4])).map(x => [km(ref2(b), { lat: x[0], lng: x[1] }), x]).filter(r => r[0] < 8).sort((p, q) => p[0] - q[0]).slice(0, 5);
       if (recs.length) {
-        h += `<details class="mais"><summary>Dicas Your Key para comer perto (${recs.length})</summary><ul>${recs.map(r => `<li><span><b>${esc(r[1][2])}</b> <small>${esc(r[1][3])}</small></span><small>${fmtDist(r[0])}</small></li>`).join('')}</ul></details>`;
+        h += `<details class="mais"><summary>Dicas Your Key para comer e beber perto (${recs.length})</summary><ul>${recs.map(r => `<li><span><b>${esc(r[1][2])}</b> <small>${esc(r[1][3])}</small></span><small>${fmtDist(r[0])}</small></li>`).join('')}</ul></details>`;
       }
       h += `<div class="pop-acoes" style="margin-top:.6rem">
         <button class="btn link" data-acao="refazer" data-bi="${bi}">Reorganizar os dias desta base</button>
@@ -1067,6 +1144,14 @@
       }
       case 'porBaseZ': replanear([...S.B.map(b => b.z), el.dataset.z]); toast('Base acrescentada. Os dias foram redistribuídos.'); break;
       case 'orc': S.o = Math.max(0, +el.value || 0); atualizar(); break;
+      case 'refeicao': {
+        const k = el.dataset.k, R = refs();
+        S.ref = R.includes(k) ? R.replace(k, '') : REFEICOES.map(r => r.k).filter(x => x === k || R.includes(x)).join('');
+        UI.ref = new Set(S.ref);
+        if (k === 'a') S.B.forEach((b, i) => encher(i, prioridade([...b.d.flat(), ...b.x]))); // o almoço muda o tempo dos dias
+        atualizar(); renderFormulario();
+        toast(`${REF[k].l} ${S.ref.includes(k) ? 'fora' : 'em casa'}.${k === 'a' ? ' Os dias foram reorganizados.' : ''}`); break;
+      }
       case 'passarNoite': {
         const de = +el.dataset.de, para = +el.dataset.para;
         S.B[de].n--; S.B[para].n++; normalizar(); arrumarExtras(de); arrumarExtras(para);
@@ -1085,7 +1170,7 @@
   }
   function replanear(zs) {
     const ps = zs.includes('ps');
-    const P = { s: S.s, e: addDias(S.s, totalNoites()), a: S.a, c: S.c, r: S.r, t: S.t, i: S.i, ps, nb: 0, zs: zs.filter(z => z !== 'ps'), o: S.o, al: S.al };
+    const P = { s: S.s, e: addDias(S.s, totalNoites()), a: S.a, c: S.c, r: S.r, t: S.t, i: S.i, ps, nb: 0, zs: zs.filter(z => z !== 'ps'), o: S.o, al: S.al, ref: refs() };
     planear(P); atualizar(true);
   }
   function adicionarPoi(id) {
@@ -1113,6 +1198,8 @@
   // ---------- ligar eventos ----------
   document.addEventListener('click', e => {
     const tab = e.target.closest('.tabs button'); if (tab) { irPara(tab.dataset.tab); return; }
+    const rf = e.target.closest('[data-ref]');
+    if (rf) { const k = rf.dataset.ref; UI.ref.has(k) ? UI.ref.delete(k) : UI.ref.add(k); renderFormulario(); return; }
     const chip = e.target.closest('[data-int]');
     if (chip) { const k = chip.dataset.int; UI.i.has(k) ? UI.i.delete(k) : UI.i.add(k); renderFormulario(); return; }
     const zc = e.target.closest('[data-zona]');
