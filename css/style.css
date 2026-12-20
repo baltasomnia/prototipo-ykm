@@ -334,3 +334,9 @@ dialog::backdrop{background:rgba(11,50,58,.55)}
 /* botao de centrar o mapa, ao estilo do zoom */
 .leaflet-bar.centrar a{display:grid;place-items:center;color:var(--yk-900)}
 @media (max-width:860px),(pointer:coarse){.leaflet-bar a{width:40px!important;height:40px!important;line-height:40px!important}}
+
+/* casas com forma de casa e sitios com icone e numero */
+.casa-pin svg{display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.pin-num{position:relative;width:28px;height:28px}
+.pin-num b{position:absolute;top:-10px;right:-12px;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:var(--poi);color:#fff;font:700 11px/16px Assistant,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);white-space:nowrap}
+.pin-num b.escuro{background:var(--yk-900)}

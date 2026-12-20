@@ -1,5 +1,5 @@
 {
- "_nota": "Pontos a visitar. h = horas recomendadas no local. t = interesses. m = melhor momento (nascer, manha, tarde, por). w = aviso para autocaravanas, ws = a partir de que tamanho o aviso conta (0 campervan, 1 perfilada, 2 capuchinha). q = pesquisa usada para conferir a coordenada. chuva = bom para dias de chuva ou nevoeiro. e = preço aproximado de entrada por adulto, em euros.",
+ "_nota": "Pontos a visitar. h = horas recomendadas no local. t = interesses. m = melhor momento (nascer, manha, tarde, por). w = aviso para autocaravanas, ws = a partir de que tamanho o aviso conta (0 campervan, 1 perfilada, 2 capuchinha). q = pesquisa usada para conferir a coordenada. chuva = bom para dias de chuva ou nevoeiro. e = preço aproximado de entrada por adulto, em euros. g = ícone do sítio no mapa.",
  "zonas": [
   {
    "id": "fx",
@@ -74,7 +74,8 @@
    "d": "Portas pintadas, esplanadas e o Forte de São Tiago. Fica bem ao fim da tarde, quando abrem os restaurantes.",
    "w": "O centro do Funchal tem ruas estreitas e muito inclinadas. Deixe a autocaravana num parque à entrada da cidade e venha a pé ou de autocarro.",
    "ws": 0,
-   "q": "Rua de Santa Maria, Funchal"
+   "q": "Rua de Santa Maria, Funchal",
+   "g": "🏘️"
   },
   {
    "id": "ml",
@@ -92,7 +93,8 @@
    "w": "",
    "ws": 0,
    "q": "Mercado dos Lavradores, Funchal",
-   "chuva": 1
+   "chuva": 1,
+   "g": "🧺"
   },
   {
    "id": "se",
@@ -109,7 +111,8 @@
    "w": "",
    "ws": 0,
    "q": "Sé do Funchal",
-   "chuva": 1
+   "chuva": 1,
+   "g": "⛪"
   },
   {
    "id": "tm",
@@ -128,7 +131,8 @@
    "w": "As ruas do Monte são das mais inclinadas da ilha. Suba de teleférico e deixe a autocaravana cá em baixo.",
    "ws": 0,
    "q": "Teleférico do Funchal",
-   "e": 30
+   "e": 30,
+   "g": "🚡"
   },
   {
    "id": "jb",
@@ -146,7 +150,8 @@
    "w": "A estrada de acesso é inclinada e o parque é pequeno. Com autocaravana grande, prefira o teleférico do Jardim Botânico a partir do Monte.",
    "ws": 1,
    "q": "Jardim Botânico da Madeira",
-   "e": 6
+   "e": 6,
+   "g": "🌺"
   },
   {
    "id": "bw",
@@ -165,7 +170,8 @@
    "ws": 0,
    "q": "Blandy's Wine Lodge, Funchal",
    "chuva": 1,
-   "e": 15
+   "e": 15,
+   "g": "🍷"
   },
   {
    "id": "li",
@@ -183,7 +189,8 @@
    "w": "",
    "ws": 0,
    "q": "Complexo Balnear do Lido",
-   "e": 5
+   "e": 5,
+   "g": "🏊"
   },
   {
    "id": "cg",
@@ -199,7 +206,8 @@
    "d": "Miradouro com chão de vidro sobre uma das falésias mais altas da Europa, a 580 metros do mar.",
    "w": "",
    "ws": 0,
-   "q": "Cabo Girão"
+   "q": "Cabo Girão",
+   "g": "🏞️"
   },
   {
    "id": "cl",
@@ -216,7 +224,8 @@
    "d": "Baía de pescadores com barcos coloridos. É aqui que se diz que nasceu a poncha.",
    "w": "",
    "ws": 0,
-   "q": "Câmara de Lobos"
+   "q": "Câmara de Lobos",
+   "g": "⛵"
   },
   {
    "id": "cr",
@@ -233,7 +242,8 @@
    "d": "Estátua sobre o mar com vista para o Funchal. Há um teleférico até à praia, na reserva marinha.",
    "w": "",
    "ws": 0,
-   "q": "Cristo Rei, Garajau"
+   "q": "Cristo Rei, Garajau",
+   "g": "🏞️"
   },
   {
    "id": "es",
@@ -251,7 +261,8 @@
    "d": "Miradouro sobre o vale onde as freiras se esconderam dos piratas. Lá em baixo prova-se o licor e o bolo de castanha.",
    "w": "A estrada para a Eira do Serrado é estreita e com curvas fechadas. Para o Curral use a estrada nova pelo túnel.",
    "ws": 1,
-   "q": "Eira do Serrado"
+   "q": "Eira do Serrado",
+   "g": "🏞️"
   },
   {
    "id": "pa",
@@ -268,7 +279,8 @@
    "d": "O terceiro pico mais alto da ilha, a 1818 metros. Ver o nascer do sol acima das nuvens é das melhores memórias da Madeira.",
    "w": "Subida longa e íngreme e parque pequeno no topo. No inverno pode haver gelo e a estrada fecha alguns dias.",
    "ws": 1,
-   "q": "Pico do Arieiro"
+   "q": "Pico do Arieiro",
+   "g": "🌄"
   },
   {
    "id": "pr",
@@ -284,7 +296,8 @@
    "d": "O trilho mais famoso da ilha, entre os dois picos mais altos. Exigente, com escadas e túneis. Leve lanterna.",
    "w": "",
    "ws": 0,
-   "q": "Pico do Arieiro"
+   "q": "Pico do Arieiro",
+   "g": "🥾"
   },
   {
    "id": "fp",
@@ -302,7 +315,8 @@
    "w": "",
    "ws": 0,
    "q": "Fajã dos Padres",
-   "e": 10
+   "e": 10,
+   "g": "🏖️"
   },
   {
    "id": "tp",
@@ -318,7 +332,8 @@
    "d": "Tasca de estrada famosa pela poncha e pelas cascas de amendoim no chão.",
    "w": "",
    "ws": 0,
-   "q": "Taberna da Poncha, Serra de Água"
+   "q": "Taberna da Poncha, Serra de Água",
+   "g": "🍹"
   },
   {
    "id": "sl",
@@ -335,7 +350,8 @@
    "d": "Península seca e vulcânica no extremo leste, com cores que não se vêem no resto da ilha.",
    "w": "O parque no fim da estrada é pequeno e enche cedo. Chegue antes das 9h.",
    "ws": 1,
-   "q": "Baía d'Abra, Caniçal"
+   "q": "Baía d'Abra, Caniçal",
+   "g": "🥾"
   },
   {
    "id": "ro",
@@ -351,7 +367,8 @@
    "d": "Vista para as duas costas da ponta leste, a norte e a sul.",
    "w": "",
    "ws": 0,
-   "q": "Ponta do Rosto, Caniçal"
+   "q": "Ponta do Rosto, Caniçal",
+   "g": "🏞️"
   },
   {
    "id": "pc",
@@ -367,7 +384,8 @@
    "d": "A única praia de areia negra natural da Madeira, pequena e abrigada.",
    "w": "Descida curta e estreita até à praia. Estacione em cima.",
    "ws": 1,
-   "q": "Prainha do Caniçal"
+   "q": "Prainha do Caniçal",
+   "g": "🏖️"
   },
   {
    "id": "mc",
@@ -385,7 +403,8 @@
    "d": "Primeira vila da ilha, com praia de areia dourada e calma para crianças.",
    "w": "",
    "ws": 0,
-   "q": "Praia de Machico"
+   "q": "Praia de Machico",
+   "g": "🏘️"
   },
   {
    "id": "fa",
@@ -401,7 +420,8 @@
    "d": "Vista sobre Machico e a pista do aeroporto, boa para ver aviões a aterrar.",
    "w": "Subida estreita e muito inclinada.",
    "ws": 1,
-   "q": "Pico do Facho, Machico"
+   "q": "Pico do Facho, Machico",
+   "g": "🏞️"
   },
   {
    "id": "mb",
@@ -420,7 +440,8 @@
    "ws": 0,
    "q": "Museu da Baleia, Caniçal",
    "chuva": 1,
-   "e": 10
+   "e": 10,
+   "g": "🐋"
   },
   {
    "id": "sc",
@@ -437,7 +458,8 @@
    "d": "Vila tranquila junto ao aeroporto, com praia de calhau e piscinas à beira-mar.",
    "w": "",
    "ws": 0,
-   "q": "Praia das Palmeiras, Santa Cruz"
+   "q": "Praia das Palmeiras, Santa Cruz",
+   "g": "🏖️"
   },
   {
    "id": "aq",
@@ -455,7 +477,8 @@
    "w": "",
    "ws": 0,
    "q": "Aquaparque, Santa Cruz, Madeira",
-   "e": 22
+   "e": 22,
+   "g": "💦"
   },
   {
    "id": "po",
@@ -471,7 +494,8 @@
    "d": "Vista sobre a Penha d'Águia e Porto da Cruz.",
    "w": "",
    "ws": 0,
-   "q": "Miradouro da Portela, Machico"
+   "q": "Miradouro da Portela, Machico",
+   "g": "🏞️"
   },
   {
    "id": "pz",
@@ -490,7 +514,8 @@
    "w": "",
    "ws": 0,
    "q": "Porto da Cruz",
-   "chuva": 1
+   "chuva": 1,
+   "g": "🏘️"
   },
   {
    "id": "gu",
@@ -506,7 +531,8 @@
    "d": "Plataforma de vidro sobre o mar com vista para a Penha d'Águia.",
    "w": "",
    "ws": 0,
-   "q": "Miradouro do Guindaste"
+   "q": "Miradouro do Guindaste",
+   "g": "🏞️"
   },
   {
    "id": "cs",
@@ -523,7 +549,8 @@
    "d": "As casinhas triangulares de colmo, símbolo da Madeira.",
    "w": "",
    "ws": 0,
-   "q": "Casas típicas de Santana"
+   "q": "Casas típicas de Santana",
+   "g": "🛖"
   },
   {
    "id": "cv",
@@ -539,7 +566,8 @@
    "d": "Começa nas Queimadas e acaba numa cascata de cem metros dentro da floresta Laurissilva. Há túneis: leve lanterna.",
    "w": "O acesso às Queimadas é estreito. Com autocaravana, estacione no Pico das Pedras e caminhe mais 2 km.",
    "ws": 0,
-   "q": "Queimadas, Santana"
+   "q": "Queimadas, Santana",
+   "g": "🥾"
   },
   {
    "id": "at",
@@ -556,7 +584,8 @@
    "d": "O caminho mais curto até ao ponto mais alto da Madeira, 1862 metros.",
    "w": "Estrada de montanha com curvas e nevoeiro frequente.",
    "ws": 1,
-   "q": "Achada do Teixeira"
+   "q": "Achada do Teixeira",
+   "g": "⛰️"
   },
   {
    "id": "rf",
@@ -573,7 +602,8 @@
    "d": "Passeio plano de 3 km até um balcão sobre o vale, com tentilhões a comer da mão. Bom com crianças.",
    "w": "",
    "ws": 0,
-   "q": "Ribeiro Frio"
+   "q": "Ribeiro Frio",
+   "g": "🥾"
   },
   {
    "id": "rn",
@@ -591,7 +621,8 @@
    "w": "",
    "ws": 0,
    "q": "Teleférico da Rocha do Navio",
-   "e": 5
+   "e": 5,
+   "g": "🚡"
   },
   {
    "id": "lr",
@@ -607,7 +638,8 @@
    "d": "Levada tranquila pela Laurissilva até ao Ribeiro Bonito.",
    "w": "Acesso por estrada rural estreita.",
    "ws": 1,
-   "q": "Levada do Rei, Quebradas, São Jorge"
+   "q": "Levada do Rei, Quebradas, São Jorge",
+   "g": "🥾"
   },
   {
    "id": "gv",
@@ -626,7 +658,8 @@
    "ws": 0,
    "q": "Grutas de São Vicente",
    "chuva": 1,
-   "e": 10
+   "e": 10,
+   "g": "🕳️"
   },
   {
    "id": "sv",
@@ -642,7 +675,8 @@
    "d": "Vila arrumada junto à foz, com uma capela escavada numa rocha no mar.",
    "w": "",
    "ws": 0,
-   "q": "São Vicente, Madeira"
+   "q": "São Vicente, Madeira",
+   "g": "🏘️"
   },
   {
    "id": "sx",
@@ -658,7 +692,8 @@
    "d": "Areia negra com a montanha verde por trás. Uma das fotografias mais conhecidas da ilha.",
    "w": "",
    "ws": 0,
-   "q": "Praia do Seixal, Madeira"
+   "q": "Praia do Seixal, Madeira",
+   "g": "🏖️"
   },
   {
    "id": "vn",
@@ -674,7 +709,8 @@
    "d": "Cascata que cai directamente no mar, vista da estrada nova.",
    "w": "",
    "ws": 0,
-   "q": "Miradouro do Véu da Noiva"
+   "q": "Miradouro do Véu da Noiva",
+   "g": "🏞️"
   },
   {
    "id": "en",
@@ -691,7 +727,8 @@
    "d": "Passo de montanha de onde se vêem as duas costas quando o tempo deixa.",
    "w": "Estrada de curvas até aos 1000 metros, com nevoeiro frequente.",
    "ws": 1,
-   "q": "Encumeada, Madeira"
+   "q": "Encumeada, Madeira",
+   "g": "⛰️"
   },
   {
    "id": "pm",
@@ -709,7 +746,8 @@
    "w": "A descida para o Porto Moniz é íngreme e com curvas apertadas. Use o travão motor.",
    "ws": 1,
    "q": "Piscinas Naturais do Porto Moniz",
-   "e": 3
+   "e": 3,
+   "g": "🏊"
   },
   {
    "id": "am",
@@ -728,7 +766,8 @@
    "ws": 0,
    "q": "Aquário da Madeira, Porto Moniz",
    "chuva": 1,
-   "e": 8
+   "e": 8,
+   "g": "🐠"
   },
   {
    "id": "fn",
@@ -744,7 +783,8 @@
    "d": "Til centenários no meio do nevoeiro. Floresta Laurissilva, Património Mundial.",
    "w": "Estrada estreita, nevoeiro frequente e gado solto.",
    "ws": 1,
-   "q": "Fanal, Porto Moniz"
+   "q": "Fanal, Porto Moniz",
+   "g": "🌲"
   },
   {
    "id": "ac",
@@ -761,7 +801,8 @@
    "d": "Um dos teleféricos mais inclinados da Europa, até uma fajã de vinhas junto ao mar.",
    "w": "A rua de acesso é estreita.",
    "ws": 1,
-   "q": "Teleférico das Achadas da Cruz"
+   "q": "Teleférico das Achadas da Cruz",
+   "g": "🚡"
   },
   {
    "id": "rj",
@@ -777,7 +818,8 @@
    "d": "Rochedos no mar, um deles com uma janela aberta pela erosão.",
    "w": "",
    "ws": 0,
-   "q": "Ribeira da Janela, Porto Moniz"
+   "q": "Ribeira da Janela, Porto Moniz",
+   "g": "🌅"
   },
   {
    "id": "pp",
@@ -793,7 +835,8 @@
    "d": "O ponto mais a oeste da ilha. O melhor sítio para ver o pôr do sol.",
    "w": "",
    "ws": 0,
-   "q": "Farol da Ponta do Pargo"
+   "q": "Farol da Ponta do Pargo",
+   "g": "🌅"
   },
   {
    "id": "rb",
@@ -810,7 +853,8 @@
    "d": "Lagoa com dezenas de fios de água e a cascata do Risco. O trilho mais procurado do oeste.",
    "w": "A estrada até à casa do Rabaçal está fechada a carros. Estacione na estrada do Paul da Serra e desça a pé ou no autocarro de ligação.",
    "ws": 0,
-   "q": "Rabaçal, Paul da Serra"
+   "q": "Rabaçal, Paul da Serra",
+   "g": "🥾"
   },
   {
    "id": "sr",
@@ -827,7 +871,8 @@
    "d": "Planalto a 1500 metros, com eólicas, vacas e por vezes um mar de nuvens.",
    "w": "",
    "ws": 0,
-   "q": "Paul da Serra"
+   "q": "Paul da Serra",
+   "g": "⛰️"
   },
   {
    "id": "ca",
@@ -844,7 +889,8 @@
    "d": "Praia de areia dourada e água abrigada, junto à marina.",
    "w": "",
    "ws": 0,
-   "q": "Praia da Calheta, Madeira"
+   "q": "Praia da Calheta, Madeira",
+   "g": "🏖️"
   },
   {
    "id": "mu",
@@ -862,7 +908,8 @@
    "ws": 0,
    "q": "MUDAS Museu de Arte Contemporânea da Madeira",
    "chuva": 1,
-   "e": 5
+   "e": 5,
+   "g": "🎨"
   },
   {
    "id": "jm",
@@ -879,7 +926,8 @@
    "d": "Aldeia de calçada junto ao mar, conhecida pelas ondas de surf.",
    "w": "Acessos estreitos e com curvas apertadas.",
    "ws": 1,
-   "q": "Jardim do Mar, Calheta"
+   "q": "Jardim do Mar, Calheta",
+   "g": "🏄"
   },
   {
    "id": "pd",
@@ -896,7 +944,8 @@
    "d": "Vila de pescadores com bom peixe fresco e pôr do sol sobre o mar.",
    "w": "",
    "ws": 0,
-   "q": "Paul do Mar"
+   "q": "Paul do Mar",
+   "g": "🏘️"
   },
   {
    "id": "pq",
@@ -913,7 +962,8 @@
    "d": "Quinta com animais e ervas aromáticas e um miradouro sobre o Paul do Mar.",
    "w": "",
    "ws": 0,
-   "q": "Quinta Pedagógica dos Prazeres"
+   "q": "Quinta Pedagógica dos Prazeres",
+   "g": "🐐"
   },
   {
    "id": "rv",
@@ -929,7 +979,8 @@
    "d": "Vila na foz da ribeira, com igreja do século XV e marginal.",
    "w": "",
    "ws": 0,
-   "q": "Ribeira Brava, Madeira"
+   "q": "Ribeira Brava, Madeira",
+   "g": "🏘️"
   },
   {
    "id": "so",
@@ -946,7 +997,8 @@
    "d": "A vila mais soalheira da ilha, com cais e praia de calhau.",
    "w": "",
    "ws": 0,
-   "q": "Ponta do Sol, Madeira"
+   "q": "Ponta do Sol, Madeira",
+   "g": "🌅"
   },
   {
    "id": "xp",
@@ -963,7 +1015,8 @@
    "d": "Nove quilómetros de areia dourada e água calma e quente.",
    "w": "",
    "ws": 0,
-   "q": "Praia do Porto Santo"
+   "q": "Praia do Porto Santo",
+   "g": "🏖️"
   },
   {
    "id": "xv",
@@ -981,7 +1034,8 @@
    "ws": 0,
    "q": "Casa Colombo, Porto Santo",
    "chuva": 1,
-   "e": 3
+   "e": 3,
+   "g": "🏛️"
   },
   {
    "id": "xc",
@@ -998,7 +1052,8 @@
    "d": "Miradouro sobre a ilha inteira e a praia.",
    "w": "Estrada estreita no fim.",
    "ws": 1,
-   "q": "Pico do Castelo, Porto Santo"
+   "q": "Pico do Castelo, Porto Santo",
+   "g": "⛰️"
   },
   {
    "id": "xa",
@@ -1014,7 +1069,8 @@
    "d": "Colunas de basalto em forma de órgão, formadas pelo arrefecimento da lava.",
    "w": "",
    "ws": 0,
-   "q": "Pico Ana Ferreira"
+   "q": "Pico Ana Ferreira",
+   "g": "⛰️"
   },
   {
    "id": "xk",
@@ -1031,7 +1087,8 @@
    "d": "O fim da praia, com o Ilhéu de Baixo em frente. Bom para o pôr do sol.",
    "w": "",
    "ws": 0,
-   "q": "Ponta da Calheta, Porto Santo"
+   "q": "Ponta da Calheta, Porto Santo",
+   "g": "🌅"
   },
   {
    "id": "xm",
@@ -1048,7 +1105,8 @@
    "d": "Os moinhos de vento recuperados e vista sobre a vila.",
    "w": "",
    "ws": 0,
-   "q": "Miradouro da Portela, Porto Santo"
+   "q": "Miradouro da Portela, Porto Santo",
+   "g": "🏞️"
   },
   {
    "id": "xf",
@@ -1064,7 +1122,8 @@
    "d": "Arribas de areia esculpidas pelo vento, na costa norte.",
    "w": "",
    "ws": 0,
-   "q": "Fonte da Areia, Porto Santo"
+   "q": "Fonte da Areia, Porto Santo",
+   "g": "🏜️"
   },
   {
    "id": "xz",
@@ -1080,7 +1139,8 @@
    "d": "Pequena enseada de água transparente, com acesso por um caminho a pé.",
    "w": "",
    "ws": 0,
-   "q": "Zimbralinho, Porto Santo"
+   "q": "Zimbralinho, Porto Santo",
+   "g": "🏖️"
   },
   {
    "id": "qc",
@@ -1098,7 +1158,8 @@
    "ws": 0,
    "q": "Museu Quinta das Cruzes, Funchal",
    "chuva": 1,
-   "e": 3
+   "e": 3,
+   "g": "🏛️"
   },
   {
    "id": "as",
@@ -1116,7 +1177,8 @@
    "ws": 0,
    "q": "Museu de Arte Sacra, Funchal",
    "chuva": 1,
-   "e": 5
+   "e": 5,
+   "g": "⛪"
   },
   {
    "id": "c7",
@@ -1135,7 +1197,8 @@
    "ws": 0,
    "q": "Museu CR7, Funchal",
    "chuva": 1,
-   "e": 5
+   "e": 5,
+   "g": "⚽"
   },
   {
    "id": "et",
@@ -1154,7 +1217,8 @@
    "ws": 0,
    "q": "Museu Etnográfico da Madeira, Ribeira Brava",
    "chuva": 1,
-   "e": 3
+   "e": 3,
+   "g": "🏛️"
   },
   {
    "id": "cc",
@@ -1173,7 +1237,8 @@
    "ws": 0,
    "q": "Centro de Ciência Viva, Porto Moniz",
    "chuva": 1,
-   "e": 5
+   "e": 5,
+   "g": "🔬"
   }
  ],
  "avisos": [

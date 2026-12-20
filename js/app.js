@@ -89,7 +89,8 @@
   }
   const fmtDist = d => d < 1 ? Math.max(50, Math.round(d * 20) * 50) + ' m' : String(Math.round(d * 10) / 10).replace('.', ',') + ' km';
   const emPS = c => c.lat > 32.95;
-  const coord = id => id[0] === 'Z' ? ZONA[id.slice(1)] : POI[id];
+  // ids de pontos: Z zona, H casa (alojamento), A aeroporto, o resto são sítios
+  const coord = id => id[0] === 'Z' ? ZONA[id.slice(1)] : id[0] === 'H' ? ALOJ[id.slice(1)] : id === 'A' ? AEROPORTO : POI[id];
   const pessoas = () => (S ? S.a + S.c : 2);
   const tamanho = () => (S ? S.t : UI.t);
 
@@ -99,8 +100,20 @@
   }
 
   // ---------- tempos de estrada ----------
+  // casas e aeroporto não estão na tabela: vão pelo ponto da tabela mais perto
+  const cachePonto = {};
+  function pontoTabela(id) {
+    if (cachePonto[id]) return cachePonto[id];
+    const c = coord(id);
+    let best = null, bd = Infinity;
+    for (const q of D.tempos.ids) { const cq = coord(q); if (cq && emPS(cq) === emPS(c)) { const d = km(c, cq); if (d < bd) { bd = d; best = q; } } }
+    return (cachePonto[id] = [best, Math.round(bd * 1.5 / 35 * 60)]);
+  }
   function tmin(a, b) {
     if (a === b) return 0;
+    if (a[0] === 'H' || a === 'A') { const [q, m] = pontoTabela(a); if (q) { const r = tmin(q, b); return r == null ? null : r + m; } }
+    else if (b[0] === 'H' || b === 'A') return tmin(b, a);
+    // no Porto Santo não há tabela: as casas vão pela distância, como os outros pontos
     const ia = TIDX[a], ib = TIDX[b];
     if (ia != null && ib != null) { const v = D.tempos.min[ia][ib]; if (v != null) return v; }
     const ca = coord(a), cb = coord(b);
@@ -294,11 +307,11 @@
   const ALMOCO = '·almoço';
   // de onde sai e onde acaba o dia, para os tempos (o aeroporto não está na tabela: Machico fica a 10 minutos)
   function pontasDia(m) {
-    const b = S.B[m.bi];
-    let sai = m.k === 0 ? 'Zle' : m.di === 0 ? 'Z' + S.B[m.bi - 1].z : 'Z' + b.z;
-    const ferry = (sai === 'Zps') !== (b.z === 'ps');
-    if (ferry) sai = 'Z' + b.z; // no dia do ferry os sítios começam no porto da outra ilha
-    return { sai, fim: m.tipo.includes('artida') ? 'Zle' : 'Z' + b.z, t0: (m.k === 0 ? 14 * 60 : 9 * 60) + (ferry ? FERRY_H * 60 : 0) };
+    const b = S.B[m.bi], casa = i => (ALOJ[S.B[i].yk] ? 'H' + S.B[i].yk : 'Z' + S.B[i].z);
+    let sai = m.k === 0 ? 'A' : m.di === 0 ? casa(m.bi - 1) : casa(m.bi);
+    const ferry = emPS(coord(sai)) !== (b.z === 'ps');
+    if (ferry) sai = casa(m.bi); // no dia do ferry os sítios começam já na outra ilha
+    return { sai, fim: m.tipo.includes('artida') ? 'A' : casa(m.bi), t0: (m.k === 0 ? 14 * 60 : 9 * 60) + (ferry ? FERRY_H * 60 : 0) };
   }
   // custo de uma sequência (ids e ALMOCO): minutos de estrada mais castigos por horas mal postas
   function simular(m, seq, P, nas, por) {
@@ -359,6 +372,10 @@
       }
     }
     return melhor;
+  }
+  // outra casa muda o ponto de partida: volta a ordenar os dias dela e o primeiro dia da base seguinte
+  function reordenarCasa(bi) {
+    [bi, bi + 1].filter(i => S.B[i]).forEach(i => { S.B[i].d = S.B[i].d.map((its, di) => ordenarDia(i, di, its)); });
   }
   function ordemInicial(Z, its) {
     const resto = its.slice(), ord = []; let cur = Z;
@@ -513,6 +530,22 @@
     attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19,
   }).addTo(map);
 
+  // casas com forma de casa: com número nas bases do plano, com porta nos alojamentos do mapa
+  function casaPin(num, grande) {
+    const w = grande ? 38 : 30, h = grande ? 40 : 32;
+    const cor = num == null ? COR.aloj : '#0B323A', fundo = num == null ? '#fff' : '#C9A45C';
+    const dentro = num == null ? `<rect x="15.5" y="22" width="7" height="11" rx="1.2" fill="${COR.aloj}"/>`
+      : `<text x="19" y="30.5" text-anchor="middle" font-family="Assistant,sans-serif" font-weight="700" font-size="14" fill="#0B323A">${num}</text>`;
+    return L.divIcon({
+      className: 'casa-pin',
+      html: `<svg viewBox="0 0 38 40" width="${w}" height="${h}" aria-hidden="true"><rect x="25" y="4" width="5" height="9" fill="${fundo}" stroke="${cor}" stroke-width="2.4"/><path d="M19 2.5 35.5 16.5 32.5 16.5V35a2.5 2.5 0 0 1-2.5 2.5H8A2.5 2.5 0 0 1 5.5 35V16.5H2.5Z" fill="${fundo}" stroke="${cor}" stroke-width="2.6" stroke-linejoin="round"/>${dentro}</svg>`,
+      iconSize: [w, h], iconAnchor: [w / 2, h], popupAnchor: [0, -h + 4],
+    });
+  }
+  // sítio do plano: o ícone do sítio e um selo com o número (ordem no dia, ou D e o dia)
+  function pinNum(p, num, escuro) {
+    return L.divIcon({ className: '', html: `<div class="pin-num"><div class="pin" style="--c:${COR.pois}"><span>${p.g || '⭐'}</span></div><b class="${escuro ? 'escuro' : ''}">${num}</b></div>`, iconSize: [28, 28], iconAnchor: [14, 33.6], popupAnchor: [0, -28] });
+  }
   function pin(glifo, cor, cls = '') {
     const g = cls.includes('grande') ? 36 : 28;
     return L.divIcon({ className: '', html: `<div class="pin ${cls}" style="--c:${cor}"><span>${glifo}</span></div>`, iconSize: [g, g], iconAnchor: [g / 2, g * 1.2], popupAnchor: [0, -g] });
@@ -621,7 +654,7 @@
     const av = avisoVale(p) ? `<p class="nota">⚠️ ${esc(p.w)}</p>` : '';
     const bt = !S ? '' : noPlano ? '<p><span class="selo">Já está no seu plano</span></p>'
       : `<div class="pop-acoes"><button class="btn ouro peq" data-acao="addPoi" data-id="${p.id}">Pôr no meu plano</button></div>`;
-    return `<h4>⭐ ${esc(p.n)}</h4><p><b>${fmtH(p.h)}</b> · ${MOMENTO[p.m]} · ${esc(ZONA[p.z].n)}</p><p>${esc(p.d)}</p>${av}<p class="nota">${pertoHTML(p)}</p>${bt}<div class="pop-acoes">${btnG(p)}</div>`;
+    return `<h4>${p.g || '⭐'} ${esc(p.n)}</h4><p><b>${fmtH(p.h)}</b> · ${MOMENTO[p.m]} · ${esc(ZONA[p.z].n)}</p><p>${esc(p.d)}</p>${av}<p class="nota">${pertoHTML(p)}</p>${bt}<div class="pop-acoes">${btnG(p)}</div>`;
   }
   function popRec(x) {
     return `<h4>${({ r: '🍽️', c: '☕', b: '🍸' })[x[4]] || '⭐'} ${esc(x[2])}</h4>${x[3] ? `<p>${esc(x[3])}</p>` : ''}<p><span class="selo cinza">Dica Your Key</span></p><div class="pop-acoes">${btnG(pX(x))}</div>`;
@@ -642,9 +675,9 @@
     camada.parques = grupo(COR.parques, 'P');
     D.parques.filter(x => !soCabe() || x[3] >= t).forEach(x => camada.parques.addLayer(L.marker([x[0], x[1]], { icon: pin('🅿️', COR.parques) }).bindPopup(() => popParque(x))));
     camada.aloj = L.layerGroup();
-    D.aloj.forEach(a => { marcadorAloj[a.id] = L.marker([a.lat, a.lng], { icon: pin('🏠', COR.aloj) }).bindPopup(() => popAloj(a), { maxWidth: 260 }); camada.aloj.addLayer(marcadorAloj[a.id]); });
+    D.aloj.forEach(a => { marcadorAloj[a.id] = L.marker([a.lat, a.lng], { icon: casaPin(null) }).bindPopup(() => popAloj(a), { maxWidth: 260 }); camada.aloj.addLayer(marcadorAloj[a.id]); });
     camada.pois = L.layerGroup();
-    D.pois.forEach(p => { marcadorPoi[p.id] = L.marker([p.lat, p.lng], { icon: pin('⭐', COR.pois) }).bindPopup(() => popPoi(p), { maxWidth: 280 }); camada.pois.addLayer(marcadorPoi[p.id]); });
+    D.pois.forEach(p => { marcadorPoi[p.id] = L.marker([p.lat, p.lng], { icon: pin(p.g || '⭐', COR.pois) }).bindPopup(() => popPoi(p), { maxWidth: 280 }); camada.pois.addLayer(marcadorPoi[p.id]); });
     camada.recs = grupo(COR.recs, '🍽️');
     const GLIFO_REC = { r: '🍽️', c: '☕', b: '🍸', x: '⭐' };
     D.recs.forEach(x => camada.recs.addLayer(L.marker([x[0], x[1]], { icon: pin(GLIFO_REC[x[4]] || '⭐', COR.recs) }).bindPopup(() => popRec(x))));
@@ -669,6 +702,7 @@
       <li>${'🚿'} Duches de praia e balneários</li>
       <li>${'🅿️'} Parques grátis onde cabe a sua autocaravana (${esc(TAMANHOS[tamanho()].l.toLowerCase())})</li>
       <li>${'🏠'} Alojamentos Your Key, para dormir com conforto</li>
+      <li>${'🥾'} Sítios a visitar, cada um com o seu ícone: 🥾 levadas, 🏞️ miradouros, 🏖️ praias, 🚡 teleféricos, 🌅 pôr do sol. No plano, o número ao lado diz a ordem no dia.</li>
       <li>${'⚠️'} Estradas difíceis para o tamanho da sua autocaravana</li></ul>
       <p class="nota">Os números nos círculos dizem quantos pontos há nessa zona. Aproxime o mapa para os ver um a um.</p>`;
   }
@@ -696,14 +730,14 @@
     S.B.forEach((b, bi) => {
       const z = ZONA[b.z], a = ALOJ[b.yk];
       const onde = a || z;
-      const m = L.marker([onde.lat, onde.lng], { icon: pin(String(bi + 1), COR.base, 'grande base num'), zIndexOffset: 1000 })
+      const m = L.marker([onde.lat, onde.lng], { icon: casaPin(bi + 1, true), zIndexOffset: 1000 })
         .bindPopup(a ? () => popAloj(a) : `<h4>Base ${bi + 1}: ${esc(z.n)}</h4><p>${b.n} noite${b.n > 1 ? 's' : ''}</p>`, { maxWidth: 260 });
       camadaPlano.addLayer(m); pts.push([onde.lat, onde.lng]);
     });
     metas.forEach(m => {
       S.B[m.bi].d[m.di].forEach(id => {
         const p = POI[id];
-        camadaPlano.addLayer(L.marker([p.lat, p.lng], { icon: pin('D' + (m.k + 1), COR.pois, 'num') }).bindPopup(() => popPoi(p), { maxWidth: 280 }));
+        camadaPlano.addLayer(L.marker([p.lat, p.lng], { icon: pinNum(p, 'D' + (m.k + 1), true) }).bindPopup(() => popPoi(p), { maxWidth: 280 }));
         pts.push([p.lat, p.lng]);
       });
     });
@@ -728,7 +762,7 @@
     const dorme = m.tipo.includes('artida') ? AEROPORTO : ref2(b);
     const casa = (bi, c) => {
       const a = ALOJ[S.B[bi].yk];
-      camadaPlano.addLayer(L.marker([c.lat, c.lng], { icon: pin(String(bi + 1), COR.base, 'grande base num'), zIndexOffset: 1000 })
+      camadaPlano.addLayer(L.marker([c.lat, c.lng], { icon: casaPin(bi + 1, true), zIndexOffset: 1000 })
         .bindPopup(a ? () => popAloj(a) : `<h4>Base ${bi + 1}: ${esc(ZONA[S.B[bi].z].n)}</h4>`, { maxWidth: 260 }));
     };
     const aero = () => camadaPlano.addLayer(L.marker([AEROPORTO.lat, AEROPORTO.lng], { icon: pin('✈️', COR.base, 'grande') }).bindPopup('<h4>✈️ Aeroporto da Madeira</h4><p>Levantar ou devolver a autocaravana.</p>'));
@@ -738,7 +772,7 @@
     const linha = its.map(id => POI[id]);
     its.forEach((id, j) => {
       const p = POI[id];
-      camadaPlano.addLayer(L.marker([p.lat, p.lng], { icon: pin(String(j + 1), COR.pois, 'num'), zIndexOffset: 500 }).bindPopup(() => popPoi(p), { maxWidth: 280 }));
+      camadaPlano.addLayer(L.marker([p.lat, p.lng], { icon: pinNum(p, j + 1), zIndexOffset: 500 }).bindPopup(() => popPoi(p), { maxWidth: 280 }));
     });
     refeicoesDia(m, m.bi).forEach(x => {
       const a = sitiosComer(x.c, x.k)[0];
@@ -1351,8 +1385,8 @@
         atualizar(); break;
       }
       case 'tirar': S.B[bi].d[di] = S.B[bi].d[di].filter(x => x !== id); S.B[bi].x.unshift(id); atualizar(); break;
-      case 'trocarAloj': S.B[bi].yk = +el.value; atualizar(); break;
-      case 'usarAloj': S.B[bi].yk = +id; map.closePopup(); atualizar(); toast('Alojamento escolhido para a base ' + (bi + 1) + '.'); break;
+      case 'trocarAloj': S.B[bi].yk = +el.value; reordenarCasa(bi); atualizar(); break;
+      case 'usarAloj': S.B[bi].yk = +id; reordenarCasa(bi); map.closePopup(); atualizar(); toast('Alojamento escolhido para a base ' + (bi + 1) + '.'); break;
       case 'verAloj': focar(ALOJ[id].lat, ALOJ[id].lng, marcadorAloj[id]); break;
       case 'focoPoi': focarPoi(id); break;
       case 'refazer': encher(bi, prioridade([...S.B[bi].d.flat(), ...S.B[bi].x])); atualizar(); toast('Dias da base ' + (bi + 1) + ' reorganizados.'); break;
