@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body data-tab="planear">
 
@@ -70,9 +70,12 @@
           <div class="seg" id="segTam"></div>
         </fieldset>
 
+        <label class="check"><input type="checkbox" name="ps"> Incluir Porto Santo <small>(ferry a partir do Funchal, cerca de 2h30)</small></label>
+
         <fieldset>
           <legend>Quantas bases (sítios onde dorme)?</legend>
           <div class="seg" id="segBases"></div>
+          <p class="nota" id="notaBases"></p>
           <details class="manual">
             <summary>Prefiro escolher eu as zonas</summary>
             <div class="chips" id="chipsZonas"></div>
@@ -80,7 +83,12 @@
           </details>
         </fieldset>
 
-        <label class="check"><input type="checkbox" name="ps"> Incluir Porto Santo <small>(ferry a partir do Funchal, cerca de 2h30)</small></label>
+        <fieldset>
+          <legend>Orçamento</legend>
+          <label class="orcamento">Quanto quer gastar na viagem? <span class="euro"><input type="number" name="o" min="0" step="50" inputmode="numeric" placeholder="opcional"> €</span></label>
+          <label class="check"><input type="checkbox" name="al" checked> Contar com o aluguer da autocaravana</label>
+          <p class="nota">No plano mostramos quanto deve custar a viagem e o que pode mudar para caber no orçamento.</p>
+        </fieldset>
 
         <button class="btn ouro grande" type="submit">Criar o meu plano</button>
         <p class="nota centro">Na Madeira não há parques de autocaravanas. Para dormir sugerimos sempre um alojamento; os parques do mapa servem para estacionar durante o dia.</p>
@@ -171,7 +179,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="js/data.js"></script>
-<script src="js/app.js"></script>
+<script src="js/data.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
 </body>
 </html>

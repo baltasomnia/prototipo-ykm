@@ -207,3 +207,33 @@ dialog::backdrop{background:rgba(11,50,58,.55)}
   .cartao{box-shadow:none;border:1px solid #ccc;break-inside:avoid}
   .dia{break-inside:avoid}
 }
+
+/* bases sugeridas */
+.seg button.sug small{color:var(--ouro);font-weight:700}
+.seg button.sug[aria-pressed=true] small{color:var(--ouro-claro)}
+.seg button:disabled{opacity:.35;cursor:not-allowed}
+#notaBases b{color:var(--yk-900)}
+/* orçamento */
+.orcamento{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;font-weight:600;font-size:.92rem;margin:.5rem 0}
+.orcamento .euro{display:inline-flex;align-items:center;gap:.35rem;white-space:nowrap}
+.form .orcamento input,.orcamento input{width:7.5rem;margin:0;font:inherit;padding:.4rem .5rem;border:1px solid var(--linha);border-radius:10px;background:#fff}
+.contas{width:100%;border-collapse:collapse;font-size:.9rem;margin:.4rem 0}
+.contas td{padding:.35rem .2rem;border-bottom:1px dashed var(--linha);vertical-align:top}
+.contas td:first-child{width:1.6rem}
+.contas td:last-child{text-align:right;white-space:nowrap;font-weight:600}
+.contas small{display:block;color:var(--suave);font-size:.78rem}
+.contas .total td{border-bottom:0;border-top:2px solid var(--yk-900);font-weight:700;font-size:1rem;padding-top:.5rem}
+.sugestoes{list-style:none;padding:0;margin:.3rem 0}
+.sugestoes li{display:flex;gap:.5rem;padding:.5rem 0;border-bottom:1px dashed var(--linha);font-size:.9rem}
+.sugestoes li:last-child{border-bottom:0}
+.sugestoes p{margin:0 0 .35rem}
+.nota.peq{font-size:.78rem}
+/* plano B */
+.planob{margin-top:.45rem;border-top:1px dashed var(--linha);padding-top:.35rem}
+.planob summary{cursor:pointer;font-weight:700;color:var(--yk-600);font-size:.85rem}
+.planob ul{list-style:none;padding:0;margin:.2rem 0}
+.planob li{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.3rem 0;font-size:.86rem;border-bottom:1px dashed var(--linha)}
+.planob .nota{font-size:.84rem}
+.imprevistos a{color:var(--yk-600);font-weight:600}
+@media print{.planob,.sugestoes .btn,.orcamento{display:none}}
+.planob li .btn{white-space:nowrap;flex:none}

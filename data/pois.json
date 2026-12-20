@@ -1,5 +1,5 @@
 {
- "_nota": "Pontos a visitar. h = horas recomendadas no local. t = interesses. m = melhor momento (nascer, manha, tarde, por). w = aviso para autocaravanas, ws = a partir de que tamanho o aviso conta (0 campervan, 1 perfilada, 2 capuchinha). q = pesquisa usada para conferir a coordenada.",
+ "_nota": "Pontos a visitar. h = horas recomendadas no local. t = interesses. m = melhor momento (nascer, manha, tarde, por). w = aviso para autocaravanas, ws = a partir de que tamanho o aviso conta (0 campervan, 1 perfilada, 2 capuchinha). q = pesquisa usada para conferir a coordenada. chuva = bom para dias de chuva ou nevoeiro. e = preço aproximado de entrada por adulto, em euros.",
  "zonas": [
   {
    "id": "fx",
@@ -91,7 +91,8 @@
    "d": "Fruta tropical, flores e a lota do peixe-espada preto. Sexta e sábado de manhã há mais movimento.",
    "w": "",
    "ws": 0,
-   "q": "Mercado dos Lavradores, Funchal"
+   "q": "Mercado dos Lavradores, Funchal",
+   "chuva": 1
   },
   {
    "id": "se",
@@ -107,7 +108,8 @@
    "d": "A catedral do século XV, com um tecto de madeira trabalhada que vale a pena ver de perto.",
    "w": "",
    "ws": 0,
-   "q": "Sé do Funchal"
+   "q": "Sé do Funchal",
+   "chuva": 1
   },
   {
    "id": "tm",
@@ -125,7 +127,8 @@
    "d": "Sobe de teleférico desde a marginal até ao Monte. Lá em cima ficam o jardim Monte Palace, a igreja e a descida nos carros de cesto.",
    "w": "As ruas do Monte são das mais inclinadas da ilha. Suba de teleférico e deixe a autocaravana cá em baixo.",
    "ws": 0,
-   "q": "Teleférico do Funchal"
+   "q": "Teleférico do Funchal",
+   "e": 30
   },
   {
    "id": "jb",
@@ -142,7 +145,8 @@
    "d": "Jardim em socalcos com vista sobre a baía e plantas de todos os continentes.",
    "w": "A estrada de acesso é inclinada e o parque é pequeno. Com autocaravana grande, prefira o teleférico do Jardim Botânico a partir do Monte.",
    "ws": 1,
-   "q": "Jardim Botânico da Madeira"
+   "q": "Jardim Botânico da Madeira",
+   "e": 6
   },
   {
    "id": "bw",
@@ -159,7 +163,9 @@
    "d": "Visita às caves e prova de vinho Madeira no centro do Funchal.",
    "w": "",
    "ws": 0,
-   "q": "Blandy's Wine Lodge, Funchal"
+   "q": "Blandy's Wine Lodge, Funchal",
+   "chuva": 1,
+   "e": 15
   },
   {
    "id": "li",
@@ -176,7 +182,8 @@
    "d": "Piscinas de água salgada e acesso ao mar, com duches e casas de banho.",
    "w": "",
    "ws": 0,
-   "q": "Complexo Balnear do Lido"
+   "q": "Complexo Balnear do Lido",
+   "e": 5
   },
   {
    "id": "cg",
@@ -294,7 +301,8 @@
    "d": "Desce-se de elevador panorâmico até uma fajã com praia, restaurante e vinha junto ao mar.",
    "w": "",
    "ws": 0,
-   "q": "Fajã dos Padres"
+   "q": "Fajã dos Padres",
+   "e": 10
   },
   {
    "id": "tp",
@@ -410,7 +418,9 @@
    "d": "A história da caça à baleia no Caniçal e uma baleia em tamanho real.",
    "w": "",
    "ws": 0,
-   "q": "Museu da Baleia, Caniçal"
+   "q": "Museu da Baleia, Caniçal",
+   "chuva": 1,
+   "e": 10
   },
   {
    "id": "sc",
@@ -444,7 +454,8 @@
    "d": "Parque aquático com escorregas. Abre só na época de verão.",
    "w": "",
    "ws": 0,
-   "q": "Aquaparque, Santa Cruz, Madeira"
+   "q": "Aquaparque, Santa Cruz, Madeira",
+   "e": 22
   },
   {
    "id": "po",
@@ -478,7 +489,8 @@
    "d": "O engenho de aguardente ainda a trabalhar, piscinas junto ao mar e praia de surf.",
    "w": "",
    "ws": 0,
-   "q": "Porto da Cruz"
+   "q": "Porto da Cruz",
+   "chuva": 1
   },
   {
    "id": "gu",
@@ -578,7 +590,8 @@
    "d": "Desce a falésia até uma fajã agrícola e reserva natural junto ao mar.",
    "w": "",
    "ws": 0,
-   "q": "Teleférico da Rocha do Navio"
+   "q": "Teleférico da Rocha do Navio",
+   "e": 5
   },
   {
    "id": "lr",
@@ -611,7 +624,9 @@
    "d": "Túneis de lava visitáveis e o Centro do Vulcanismo, que explica como a ilha nasceu.",
    "w": "",
    "ws": 0,
-   "q": "Grutas de São Vicente"
+   "q": "Grutas de São Vicente",
+   "chuva": 1,
+   "e": 10
   },
   {
    "id": "sv",
@@ -693,7 +708,8 @@
    "d": "Piscinas formadas pela lava, com o Atlântico a bater nas rochas. Têm duches e vestiários.",
    "w": "A descida para o Porto Moniz é íngreme e com curvas apertadas. Use o travão motor.",
    "ws": 1,
-   "q": "Piscinas Naturais do Porto Moniz"
+   "q": "Piscinas Naturais do Porto Moniz",
+   "e": 3
   },
   {
    "id": "am",
@@ -710,7 +726,9 @@
    "d": "Os peixes e as espécies dos mares da Madeira, dentro de um forte antigo.",
    "w": "",
    "ws": 0,
-   "q": "Aquário da Madeira, Porto Moniz"
+   "q": "Aquário da Madeira, Porto Moniz",
+   "chuva": 1,
+   "e": 8
   },
   {
    "id": "fn",
@@ -842,7 +860,9 @@
    "d": "Edifício de arquitectura premiada sobre a falésia da Calheta.",
    "w": "",
    "ws": 0,
-   "q": "MUDAS Museu de Arte Contemporânea da Madeira"
+   "q": "MUDAS Museu de Arte Contemporânea da Madeira",
+   "chuva": 1,
+   "e": 5
   },
   {
    "id": "jm",
@@ -959,7 +979,9 @@
    "d": "A casa onde terá vivido Cristóvão Colombo e o centro da vila.",
    "w": "",
    "ws": 0,
-   "q": "Casa Colombo, Porto Santo"
+   "q": "Casa Colombo, Porto Santo",
+   "chuva": 1,
+   "e": 3
   },
   {
    "id": "xc",
@@ -1059,6 +1081,99 @@
    "w": "",
    "ws": 0,
    "q": "Zimbralinho, Porto Santo"
+  },
+  {
+   "id": "qc",
+   "n": "Museu Quinta das Cruzes",
+   "z": "fx",
+   "lat": 32.65104,
+   "lng": -16.91387,
+   "h": 1,
+   "t": [
+    "cultura"
+   ],
+   "m": "manha",
+   "d": "Casa senhorial com mobiliário e artes decorativas, e um jardim de orquídeas.",
+   "w": "",
+   "ws": 0,
+   "q": "Museu Quinta das Cruzes, Funchal",
+   "chuva": 1,
+   "e": 3
+  },
+  {
+   "id": "as",
+   "n": "Museu de Arte Sacra",
+   "z": "fx",
+   "lat": 32.6493,
+   "lng": -16.90841,
+   "h": 1,
+   "t": [
+    "cultura"
+   ],
+   "m": "manha",
+   "d": "Pintura flamenga dos séculos XV e XVI, comprada com o dinheiro do açúcar.",
+   "w": "",
+   "ws": 0,
+   "q": "Museu de Arte Sacra, Funchal",
+   "chuva": 1,
+   "e": 5
+  },
+  {
+   "id": "c7",
+   "n": "Museu CR7",
+   "z": "fx",
+   "lat": 32.64411,
+   "lng": -16.91384,
+   "h": 1,
+   "t": [
+    "cultura",
+    "criancas"
+   ],
+   "m": "tarde",
+   "d": "Os troféus de Cristiano Ronaldo, junto à marina do Funchal.",
+   "w": "",
+   "ws": 0,
+   "q": "Museu CR7, Funchal",
+   "chuva": 1,
+   "e": 5
+  },
+  {
+   "id": "et",
+   "n": "Museu Etnográfico da Madeira",
+   "z": "su",
+   "lat": 32.67293,
+   "lng": -17.06336,
+   "h": 1,
+   "t": [
+    "cultura",
+    "criancas"
+   ],
+   "m": "manha",
+   "d": "Antigo engenho com a vida rural da ilha: o lagar, o tear, a pesca.",
+   "w": "",
+   "ws": 0,
+   "q": "Museu Etnográfico da Madeira, Ribeira Brava",
+   "chuva": 1,
+   "e": 3
+  },
+  {
+   "id": "cc",
+   "n": "Centro Ciência Viva do Porto Moniz",
+   "z": "nw",
+   "lat": 32.86728,
+   "lng": -17.16791,
+   "h": 1.5,
+   "t": [
+    "criancas",
+    "cultura"
+   ],
+   "m": "tarde",
+   "d": "Ciência para mexer, sobre a Laurissilva e o mar da Madeira.",
+   "w": "",
+   "ws": 0,
+   "q": "Centro de Ciência Viva, Porto Moniz",
+   "chuva": 1,
+   "e": 5
   }
  ],
  "avisos": [

@@ -36,6 +36,12 @@
   const AEROPORTO = { lat: 32.6942, lng: -16.7781 };
   const CONTACTO = { wa: '351927560168', mail: 'info@yourkeymadeira.pt' };
   const FERRY_H = 3.5;
+  // valores de referência para a estimativa de gastos (exemplos para o protótipo)
+  const PRECO = { aluguer: [85, 115, 145], consumo: [10, 12, 14], gasoleo: 1.6, kmh: 40, limpeza: 80, taxa: 2, comidaA: 35, comidaC: 20, ferryA: 60, ferryC: 30, ferryV: [140, 180, 220] };
+  const SERRA = new Set(['pa', 'pr', 'at', 'es', 'en', 'sr', 'fn', 'rb', 'cv', 'lr', 'rf']);
+  const COSTA_SUL = new Set(['fx', 'su', 'oe', 'le']);
+  const eur = v => Math.round(v).toLocaleString('pt-PT') + ' €';
+  const lista = a => (a.length > 1 ? a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1] : a[0] || '');
   const COR = { agua: '#2F80C1', wc: '#7A5AA6', duches: '#168F8F', parques: '#3D8B4F', aloj: '#B8913F', pois: '#D0573A', recs: '#B5487A', avisos: '#C98A00', base: '#0B323A' };
 
   // ---------- estado ----------
@@ -172,7 +178,8 @@
     if (zs.includes('ps')) { const i = ord.indexOf('fx'); ord.splice(i >= 0 ? i + 1 : 1, 0, 'ps'); }
     return ord;
   }
-  function basesAuto(n) { return n <= 3 ? 1 : n <= 6 ? 2 : n <= 9 ? 3 : n <= 13 ? 4 : 5; }
+  // noites por base conforme o ritmo: calmo muda pouco, intenso muda mais
+  function basesSugeridas(nMad, r) { const porBase = [4, 3, 2.3][r] ?? 3; return Math.max(1, Math.min(5, nMad, Math.round(nMad / porBase))); }
 
   function necessidade(z, ids) {
     let h = 0;
@@ -188,7 +195,7 @@
     const mad = ok.filter(x => x.p.z !== 'ps');
     let zs = (P.zs || []).filter(z => z !== 'ps' && ZONA[z]);
     const nMad = N - (psOn ? 2 : 0);
-    if (!zs.length) zs = escolherBases(Math.min(P.nb || basesAuto(nMad), nMad, 7), mad, P.t);
+    if (!zs.length) zs = escolherBases(Math.min(P.nb || basesSugeridas(nMad, P.r), nMad, 7), mad, P.t);
     zs = zs.slice(0, Math.max(1, nMad));
     if (psOn) zs.push('ps');
     zs = ordenarBases(zs);
@@ -206,7 +213,9 @@
     // noites: o mínimo para cada base e depois onde faltam mais dias
     const hDia = RITMOS[P.r].h;
     const nec = Object.fromEntries(zs.map(z => [z, necessidade(z, porBase[z].map(x => x.p.id)) / hDia]));
-    const noites = Object.fromEntries(zs.map(z => [z, z === 'ps' ? 2 : 1]));
+    // cada base fica com pelo menos ~60% da sua parte, para não haver bases de uma noite só
+    const nbMad = zs.filter(z => z !== 'ps').length, minimo = Math.max(1, Math.round(nMad / nbMad * 0.6));
+    const noites = Object.fromEntries(zs.map(z => [z, z === 'ps' ? 2 : minimo]));
     let resto = N - Object.values(noites).reduce((a, b) => a + b, 0);
     while (resto > 0) {
       let best = zs[0], bv = -Infinity;
@@ -215,7 +224,7 @@
     }
 
     S = {
-      v: 1, s: P.s, a: P.a, c: P.c, r: P.r, t: P.t, i: ints.slice(), ps: !!P.ps, nb: P.nb || 0, zs: (P.zs || []).slice(),
+      v: 1, s: P.s, a: P.a, c: P.c, r: P.r, t: P.t, i: ints.slice(), ps: !!P.ps, nb: P.nb || 0, zs: (P.zs || []).slice(), o: P.o || 0, al: P.al !== false,
       B: zs.map(z => ({ z, n: noites[z], yk: (alojDaZona(z, P.a + P.c)[0] || {}).id || 0, d: [], x: [] })),
     };
     normalizar();
@@ -351,7 +360,7 @@
   const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
   function compacto() {
     return {
-      v: 1, s: S.s, a: S.a, c: S.c, r: S.r, t: S.t, ps: S.ps ? 1 : 0, nb: S.nb,
+      v: 1, s: S.s, a: S.a, c: S.c, r: S.r, t: S.t, ps: S.ps ? 1 : 0, nb: S.nb, o: S.o || 0, al: S.al === false ? 0 : 1,
       i: S.i.map(k => INTERESSES.find(x => x.k === k).c).join(''), zs: S.zs.join(','),
       B: S.B.map(b => [b.z, b.n, b.yk, b.d.map(d => d.join('.')).join('|'), b.x.join('.')]),
     };
@@ -360,7 +369,7 @@
     const ok = id => !!POI[id];
     const lista = s => (s ? s.split('.').filter(ok) : []);
     return {
-      v: 1, s: o.s, a: +o.a || 2, c: +o.c || 0, r: +o.r || 0, t: +o.t || 0, ps: !!o.ps, nb: +o.nb || 0,
+      v: 1, s: o.s, a: +o.a || 2, c: +o.c || 0, r: +o.r || 0, t: +o.t || 0, ps: !!o.ps, nb: +o.nb || 0, o: +o.o || 0, al: o.al == null ? true : !!o.al,
       i: [...(o.i || '')].map(c => (INTERESSES.find(x => x.c === c) || {}).k).filter(Boolean),
       zs: o.zs ? o.zs.split(',') : [],
       B: o.B.filter(b => ZONA[b[0]]).map(b => ({ z: b[0], n: Math.max(1, +b[1] || 1), yk: +b[2] || 0, d: String(b[3] ?? '').split('|').map(lista), x: lista(b[4]) })),
@@ -571,7 +580,18 @@
     $('#chipsInt').innerHTML = INTERESSES.map(x => `<button type="button" class="chip" data-int="${x.k}" aria-pressed="${UI.i.has(x.k)}">${x.g} ${x.l}</button>`).join('');
     $('#segRitmo').innerHTML = RITMOS.map((x, i) => `<button type="button" data-ritmo="${i}" aria-pressed="${UI.r === i}">${x.l}<small>${x.d}</small></button>`).join('');
     $('#segTam').innerHTML = TAMANHOS.map((x, i) => `<button type="button" data-tam="${i}" aria-pressed="${UI.t === i}">${x.l}<small>${x.d}</small></button>`).join('');
-    $('#segBases').innerHTML = ['Auto', 1, 2, 3, 4, 5].map((x, i) => `<button type="button" data-nb="${i}" aria-pressed="${UI.nb === i}">${x}</button>`).join('');
+    // o número sugerido fica escolhido enquanto a pessoa não escolher outro (UI.nb = 0)
+    const sg = sugestaoForm(), valeNb = UI.nb && (!sg || UI.nb <= sg.nMad), escolhido = valeNb ? UI.nb : sg ? sg.n : 0;
+    $('#segBases').innerHTML = [1, 2, 3, 4, 5].map(i => {
+      const sug = sg && i === sg.n;
+      return `<button type="button" data-nb="${sug ? 0 : i}" aria-pressed="${escolhido === i}" class="${sug ? 'sug' : ''}" ${sg && i > sg.nMad ? 'disabled' : ''}>${i}<small>${sug ? 'sugerido' : '&nbsp;'}</small></button>`;
+    }).join('');
+    if (sg) {
+      const lo = Math.floor(sg.nMad / sg.n), hi = Math.ceil(sg.nMad / sg.n);
+      $('#notaBases').innerHTML = `Para ${sg.N} noite${sg.N > 1 ? 's' : ''} a ritmo ${RITMOS[UI.r].l.toLowerCase()} sugerimos <b>${sg.n} base${sg.n > 1 ? 's' : ''} na Madeira</b>`
+        + (sg.n === 1 ? (sg.nMad > 1 ? ', com todas as noites na mesma casa' : ', para 1 noite') : `, com ${lo === hi ? lo : `${lo} a ${hi}`} noites em cada uma`)
+        + (sg.ps ? ', e 2 noites no Porto Santo.' : '.') + (valeNb && UI.nb !== sg.n ? ` Escolheu ${UI.nb}.` : '');
+    } else $('#notaBases').textContent = '';
     $('#chipsZonas').innerHTML = D.zonas.filter(z => z.id !== 'ps').map(z => `<button type="button" class="chip" data-zona="${z.id}" aria-pressed="${UI.zs.has(z.id)}">${esc(z.n)} <small>(${esc(z.base)})</small></button>`).join('');
     $('#notaRitmo').textContent = 'O tempo por dia inclui as viagens de estrada entre sítios.';
   }
@@ -583,15 +603,153 @@
     if (difDias(s, e) > 30) { toast('Para este protótipo o máximo são 30 noites.'); return null; }
     return {
       s, e, a: Math.max(1, +f.a.value || 2), c: Math.max(0, +f.c.value || 0), r: UI.r, t: UI.t,
-      i: [...UI.i], ps: f.ps.checked, nb: UI.nb, zs: [...UI.zs],
+      i: [...UI.i], ps: f.ps.checked, nb: UI.nb, zs: [...UI.zs], o: Math.max(0, +f.o.value || 0), al: f.al.checked,
     };
   }
   function preencherFormulario() {
     if (!S) return;
     const f = $('#form');
-    f.ini.value = S.s; f.fim.value = addDias(S.s, totalNoites()); f.a.value = S.a; f.c.value = S.c; f.ps.checked = S.ps;
+    f.ini.value = S.s; f.fim.value = addDias(S.s, totalNoites()); f.a.value = S.a; f.c.value = S.c; f.ps.checked = S.ps; f.o.value = S.o || ''; f.al.checked = S.al !== false;
     UI.i = new Set(S.i); UI.r = S.r; UI.t = S.t; UI.nb = S.nb; UI.zs = new Set(S.zs);
     renderFormulario();
+  }
+
+  // ---------- bases sugeridas ----------
+  function sugestaoForm() {
+    const f = $('#form'), s = f.ini.value, e = f.fim.value;
+    if (!s || !e) return null;
+    const N = difDias(s, e);
+    if (N < 1 || N > 30) return null;
+    const ps = f.ps.checked && N >= 3, nMad = N - (ps ? 2 : 0);
+    return { N, nMad, ps, n: basesSugeridas(nMad, UI.r) };
+  }
+  function recDias(bi) { const b = S.B[bi]; return Math.max(1, Math.ceil(necessidade(b.z, [...b.d.flat(), ...b.x]) / RITMOS[S.r].h - 0.15)); }
+
+  // ---------- custos e sugestões ----------
+  const CAP_TAM = [3, 4, 6];
+  const ferryPessoas = () => S.a * PRECO.ferryA + S.c * PRECO.ferryC;
+  function horasEstrada() {
+    let h = 1; // ida e volta ao aeroporto
+    metasDias().forEach(m => {
+      const b = S.B[m.bi];
+      h += rotaH('Z' + b.z, b.d[m.di], 'Z' + b.z);
+      if (m.viagem && !m.tipo.startsWith('Dia de ferry')) h += m.viagem;
+    });
+    return h;
+  }
+  function custos() {
+    const N = totalNoites(), dias = N + 1, L = [];
+    if (S.al !== false) L.push({ g: '🚐', l: `Autocaravana ${TAMANHOS[S.t].l}`, d: `${N} dias a ${PRECO.aluguer[S.t]} € e a limpeza final`, v: N * PRECO.aluguer[S.t] + PRECO.limpeza });
+    const hE = horasEstrada(), kmT = Math.max(50, Math.round(hE / TAMANHOS[S.t].f * PRECO.kmh / 10) * 10);
+    L.push({ g: '⛽', l: 'Gasóleo', d: `cerca de ${kmT} km`, v: kmT / 100 * PRECO.consumo[S.t] * PRECO.gasoleo });
+    let aloj = 0, sem = 0;
+    S.B.forEach(b => { const a = ALOJ[b.yk]; if (a) aloj += a.p * b.n; else sem += b.n; });
+    L.push({ g: '🏠', l: 'Alojamentos', d: `${N - sem} noites ao preço "desde" de cada casa${sem ? `; faltam ${sem} noites sem casa` : ''}`, v: aloj });
+    L.push({ g: '🧾', l: 'Taxa turística', d: `cerca de ${PRECO.taxa} € por adulto e noite, até 7 noites`, v: S.a * Math.min(N, 7) * PRECO.taxa });
+    if (S.B.some(b => b.z === 'ps')) L.push({ g: '⛴️', l: 'Ferry do Porto Santo', d: 'ida e volta, só as pessoas', v: ferryPessoas() });
+    const ent = S.B.flatMap(b => b.d.flat()).reduce((t, id) => t + (POI[id].e || 0) * (S.a + S.c * 0.5), 0);
+    if (ent) L.push({ g: '🎟️', l: 'Entradas', d: 'dos sítios do plano que se pagam', v: ent });
+    L.push({ g: '🍽️', l: 'Comer', d: `${dias} dias, cerca de ${PRECO.comidaA} € por adulto${S.c ? ` e ${PRECO.comidaC} € por criança` : ''}`, v: dias * (S.a * PRECO.comidaA + S.c * PRECO.comidaC) });
+    return { L, hE, total: L.reduce((t, x) => t + x.v, 0) };
+  }
+  function sugestoes(c) {
+    const out = [], N = totalNoites(), np = pessoas(), orc = S.o || 0, folga = orc - c.total;
+    const diaExtra = (S.al !== false ? PRECO.aluguer[S.t] : 0) + S.a * PRECO.comidaA + S.c * PRECO.comidaC;
+    // onde faltam dias
+    const def = S.B.map((b, bi) => ({ bi, f: recDias(bi) - b.n })).sort((p, q) => q.f - p.f);
+    const falta = def[0], sobra = def.slice().reverse().find(x => x.f < 0 && S.B[x.bi].n > (S.B[x.bi].z === 'ps' ? 2 : 1));
+    if (falta && falta.f > 0) {
+      const b = S.B[falta.bi], a = ALOJ[b.yk], nome = ZONA[b.z].n;
+      if (sobra && sobra.bi !== falta.bi) out.push({ g: '🔁', t: `Em ${nome} recomendamos ${recDias(falta.bi)} dias e tem ${b.n}. Em ${ZONA[S.B[sobra.bi].z].n} sobra tempo: passe para lá uma noite e o custo fica igual.`, b: { acao: 'passarNoite', de: sobra.bi, para: falta.bi, l: 'Passar uma noite' } });
+      if (!orc || folga > 0) out.push({ g: '🛏️', t: `Mais uma noite em ${nome}${a ? ` (${a.n})` : ''} dava tempo para o que ficou de fora. Custa cerca de ${eur((a ? a.p : 0) + diaExtra)} a mais.`, b: { acao: 'noite', bi: falta.bi, d: 1, l: 'Mais uma noite aqui' } });
+    }
+    // uma base nova poupa estrada
+    const longe = {};
+    S.B.forEach(b => b.d.flat().forEach(id => {
+      const p = POI[id];
+      if (p.z === 'ps' || S.B.some(x => x.z === p.z)) return;
+      const t = tv('Z' + b.z, id);
+      if (t > 45) (longe[p.z] = longe[p.z] || []).push({ id, t });
+    }));
+    const zl = Object.entries(longe).sort((p, q) => q[1].length - p[1].length)[0];
+    const nMad = N - (S.B.some(b => b.z === 'ps') ? 2 : 0), basesMad = S.B.filter(b => b.z !== 'ps').length;
+    if (zl && zl[1].length >= 2 && basesMad < nMad) {
+      const [z, its] = zl;
+      const poupa = its.reduce((t, x) => t + 2 * Math.max(0, x.t - (tv('Z' + z, x.id) ?? x.t)), 0) / 60;
+      if (poupa >= 1) out.push({ g: '📍', t: `${lista(its.map(x => POI[x.id].n))} ficam a mais de 45 minutos da base. Um alojamento em ${ZONA[z].n} poupa cerca de ${fmtH(poupa)} ao volante, com as mesmas noites.`, b: { acao: 'porBaseZ', z, l: 'Juntar esta base' } });
+    }
+    // orçamento: quando passa, as formas de poupar vêm primeiro
+    const plano = out.splice(0);
+    if (orc && folga < 0) {
+      let best = null;
+      S.B.forEach((b, bi) => {
+        const a = ALOJ[b.yk]; if (!a) return;
+        alojDaZona(b.z, np).filter(o => o.g >= np && o.e >= 1 && o.p < a.p).forEach(o => { const v = (a.p - o.p) * b.n; if (!best || v > best.v) best = { bi, o, v }; });
+      });
+      if (best) out.push({ g: '💶', t: `Na base ${best.bi + 1}, ${best.o.n} também tem estacionamento e poupa ${eur(best.v)}.`, b: { acao: 'usarAloj', bi: best.bi, id: best.o.id, l: 'Trocar de casa' } });
+      if (S.al !== false && S.t > 0 && np <= CAP_TAM[S.t - 1]) out.push({ g: '🚐', t: `Uma ${TAMANHOS[S.t - 1].l} chega para ${np} pessoas, poupa cerca de ${eur((PRECO.aluguer[S.t] - PRECO.aluguer[S.t - 1]) * N)} e passa melhor nas estradas estreitas.`, b: { acao: 'tam', t: S.t - 1, l: `Mudar para ${TAMANHOS[S.t - 1].l}` } });
+      const psI = S.B.findIndex(b => b.z === 'ps');
+      if (psI >= 0) out.push({ g: '🏝️', t: `Sem o Porto Santo poupa o ferry (${eur(ferryPessoas())}) e ganha 2 dias na Madeira.`, b: { acao: 'tirarBase', bi: psI, l: 'Tirar o Porto Santo' } });
+      out.push({ g: '🍳', t: `A autocaravana tem cozinha. Cozinhar a bordo em metade das refeições poupa cerca de ${eur((N + 1) * (S.a * PRECO.comidaA + S.c * PRECO.comidaC) * 0.3)}.` });
+    }
+    if (orc && folga > 0) {
+      let best = null;
+      S.B.forEach((b, bi) => {
+        const a = ALOJ[b.yk]; if (!a) return;
+        alojDaZona(b.z, np).filter(o => o.id !== a.id && o.g >= np && o.e >= 1 && o.p > a.p && (o.p - a.p) * b.n <= folga && ((o.pisc && !a.pisc) || o.g > a.g + 1))
+          .forEach(o => { const v = (o.pisc ? 2 : 1) * b.n; if (!best || v > best.v) best = { bi, o, v, c: (o.p - a.p) * b.n }; });
+      });
+      if (best) out.push({ g: '✨', t: `Sobra margem no orçamento. Na base ${best.bi + 1}, ${best.o.n} ${best.o.pisc ? 'tem piscina' : 'tem mais espaço'} e custa mais ${eur(best.c)}.`, b: { acao: 'usarAloj', bi: best.bi, id: best.o.id, l: 'Escolher esta casa' } });
+      if (!S.B.some(b => b.z === 'ps') && N >= 5 && ferryPessoas() <= folga) out.push({ g: '🏝️', t: `Pode trocar 2 noites da Madeira por 2 no Porto Santo, com 9 km de praia. O ferry custa cerca de ${eur(ferryPessoas())}.`, b: { acao: 'porBaseZ', z: 'ps', l: 'Juntar o Porto Santo' } });
+    }
+    return (orc && folga < 0 ? [...out, ...plano] : [...plano, ...out]).slice(0, 4);
+  }
+  function botao(b) {
+    const attrs = Object.entries(b).filter(([k]) => k !== 'l' && k !== 'acao').map(([k, v]) => `data-${k}="${esc(String(v))}"`).join(' ');
+    return `<button class="btn peq" data-acao="${b.acao}" ${attrs}>${esc(b.l)}</button>`;
+  }
+  function cartaoCustos() {
+    const c = custos(), orc = S.o || 0, sug = sugestoes(c);
+    return `<div class="cartao custos">
+      <h3>Quanto vai gastar</h3>
+      <table class="contas">${c.L.map(x => `<tr><td>${x.g}</td><td>${esc(x.l)}<small>${esc(x.d)}</small></td><td>${eur(x.v)}</td></tr>`).join('')}
+        <tr class="total"><td></td><td>Total estimado<small>${fmtH(c.hE)} ao volante em toda a viagem</small></td><td>${eur(c.total)}</td></tr></table>
+      <label class="orcamento">O seu orçamento <span class="euro"><input type="number" min="0" step="50" inputmode="numeric" data-acao="orc" value="${orc || ''}" placeholder="opcional"> €</span></label>
+      ${orc ? `<div class="medidor" title="estimativa / orçamento"><i class="${c.total > orc ? 'mais' : ''}" style="width:${Math.min(100, Math.round(c.total / orc * 100))}%"></i></div>
+        <p class="nota">${c.total > orc ? `Passa ${eur(c.total - orc)} do orçamento. Abaixo estão algumas formas de poupar.` : `Cabe no orçamento e sobram ${eur(orc - c.total)}.`}</p>` : ''}
+      ${sug.length ? `<h4>Sugestões para melhorar</h4><ul class="sugestoes">${sug.map(x => `<li><span>${x.g}</span><div><p>${esc(x.t)}</p>${x.b ? botao(x.b) : ''}</div></li>`).join('')}</ul>` : ''}
+      <p class="nota peq">Valores de exemplo para o protótipo. O alojamento usa o preço "desde" de cada casa e a autocaravana os preços da secção Alugar.</p>
+    </div>`;
+  }
+
+  // ---------- plano B ----------
+  function planoBHTML(m, bi) {
+    const b = S.B[bi], Z = 'Z' + b.z, its = b.d[m.di], noDia = new Set(its);
+    const ondeEsta = {};
+    metasDias().forEach(x => S.B[x.bi].d[x.di].forEach(id => (ondeEsta[id] = x.k + 1)));
+    const cobertos = D.pois.filter(p => p.chuva && !noDia.has(p.id) && (b.z === 'ps') === (p.z === 'ps'))
+      .map(p => [p, b.z === 'ps' ? 10 : tv(Z, p.id) ?? 999]).filter(x => x[1] <= 60).sort((p, q) => p[1] - q[1]).slice(0, 3);
+    const serra = its.filter(id => SERRA.has(id)).map(id => POI[id].n);
+    return `<details class="planob"><summary>☔ Plano B para chuva ou nevoeiro</summary>
+      ${serra.length ? `<p class="nota">${esc(lista(serra))} ${serra.length > 1 ? 'ficam' : 'fica'} na serra, onde o nevoeiro é frequente. Veja a previsão antes de subir; se estiver fechado, troque com um dia de sol.</p>` : ''}
+      ${cobertos.length ? `<p class="nota">Sítios cobertos aqui perto:</p><ul>${cobertos.map(([p, t]) => `<li><span><b>${esc(p.n)}</b> <small>${fmtH(p.h)}${b.z === 'ps' ? '' : t < 5 ? ' · junto à base' : ` · ${t} min da base`}${p.e ? ` · ${p.e} €` : ''}${ondeEsta[p.id] ? ` · está no dia ${ondeEsta[p.id]}` : ''}</small></span><button class="btn peq" data-acao="porAqui" data-bi="${bi}" data-di="${m.di}" data-id="${p.id}">${ondeEsta[p.id] ? 'Trazer para este dia' : 'Pôr neste dia'}</button></li>`).join('')}</ul>` : ''}
+      ${b.z !== 'ps' ? '<p class="nota">O tempo muda muito de uma costa para a outra. Se chover aqui, veja a previsão do outro lado da ilha.</p>' : ''}
+      <a class="btn link" href="https://www.ipma.pt/pt/otempo/prev.localidade.hora/" target="_blank" rel="noopener">Previsão hora a hora no IPMA</a>
+    </details>`;
+  }
+  function cartaoImprevistos() {
+    const temPS = S.B.some(b => b.z === 'ps'), nPq = D.parques.filter(x => x[3] >= S.t).length;
+    const L = [
+      ['☔', 'Chuva ou nevoeiro', 'Cada dia tem um plano B com sítios cobertos perto da base. Na serra o tempo muda depressa, por isso vale a pena subir cedo.'],
+      ['💨', 'Vento forte', `Com vento o aeroporto às vezes desvia voos${temPS ? ' e o ferry do Porto Santo pode não sair' : ''}. Não deixe para o último dia o que não quer perder.`],
+      ['🥾', 'Levadas fechadas', 'Depois de chuva forte ou de incêndios algumas levadas fecham. O estado de cada percurso está no site do IFCN.', 'https://ifcn.madeira.gov.pt/pt/', 'Abrir o IFCN'],
+      ['🅿️', 'Parque cheio', `O mapa tem ${nPq} parques grátis onde cabe a sua autocaravana. Abra o mapa e procure o mais perto.`],
+      ['🔧', 'Avaria', 'O contacto de assistência vem no contrato de aluguer. Guarde-o no telemóvel antes de sair.'],
+      ['✈️', 'Voo atrasado ou cancelado', 'Avise-nos e tentamos mudar as datas do alojamento.', `https://wa.me/${CONTACTO.wa}`, 'WhatsApp'],
+      ['🏥', 'Saúde', 'Emergência: 112. Linha SNS 24: 808 24 24 24.'],
+    ];
+    return `<div class="cartao imprevistos"><h3>Plano B para imprevistos</h3>
+      <ul class="alertas">${L.map(x => `<li><span>${x[0]}</span><span><b>${x[1]}.</b> ${esc(x[2])}${x[3] ? ` <a href="${x[3]}" target="_blank" rel="noopener">${x[4]}</a>` : ''}</span></li>`).join('')}</ul></div>`;
   }
 
   // ---------- plano ----------
@@ -611,7 +769,7 @@
       if (best >= 0 && bt <= 75) outros[best].push(p.id);
     }
     let recTotal = 1;
-    const recBase = S.B.map(b => { const r = Math.max(1, Math.ceil(necessidade(b.z, [...b.d.flat(), ...b.x]) / hDia - 0.15)); recTotal += r; return r; });
+    const recBase = S.B.map((b, bi) => { const r = recDias(bi); recTotal += r; return r; });
     const dias = N + 1, pct = Math.min(100, Math.round(dias / recTotal * 100));
     const vistos = new Set(); // cada festa aparece só no primeiro dia em que calha
     const opcoesDias = metas.map(m => `<option value="${m.bi}.${m.di}">Dia ${m.k + 1} · ${dia(m.data)}</option>`).join('');
@@ -632,6 +790,8 @@
       <h4>A ter em conta nas suas datas</h4>
       <ul class="alertas">${alertasViagem(S.s, N, S.B.some(b => b.z === 'ps')).map(a => `<li><span>${a[0]}</span><span>${esc(a[1])}</span></li>`).join('')}</ul>
     </div>`;
+
+    h += cartaoCustos();
 
     S.B.forEach((b, bi) => {
       const z = ZONA[b.z], Z = 'Z' + b.z, [ini, sai] = noitesDaBase(bi);
@@ -679,6 +839,7 @@
                 <button data-acao="tirar" data-bi="${bi}" data-di="${m.di}" data-id="${id}">Tirar</button>
               </div></li>`;
           }).join('')}</ol>` : `<p class="vazio">${m.tipo.includes('artida') ? 'Dia de devolver a autocaravana. Aproveite a manhã perto da base.' : 'Dia livre. Descanse ou junte um sítio da lista abaixo.'}</p>`}
+          ${planoBHTML(m, bi)}
         </section>`;
       });
 
@@ -700,6 +861,7 @@
       </article>`;
     });
 
+    h += cartaoImprevistos();
     const livres = D.zonas.filter(z => !S.B.some(b => b.z === z.id) && (z.id !== 'ps' || totalNoites() >= 3));
     h += `<div class="cartao">
       ${livres.length ? `<label class="form">Acrescentar uma base em <select data-acao="porBase"><option value="">escolher zona...</option>${livres.map(z => `<option value="${z.id}">${esc(z.n)} (${esc(z.base)})</option>`).join('')}</select></label>
@@ -741,9 +903,9 @@
 
   // ---------- aluguer ----------
   const FROTA = [
-    { t: 0, n: 'Campervan', d: '2 a 3 pessoas · até 6 m', txt: 'A mais fácil de conduzir nas estradas estreitas da ilha.', p: 85 },
-    { t: 1, n: 'Perfilada', d: '4 pessoas · 6 a 7,5 m', txt: 'Mais espaço e casa de banho a bordo. Algumas estradas de serra pedem cuidado.', p: 115 },
-    { t: 2, n: 'Capuchinha', d: '5 a 6 pessoas · mais de 7,5 m', txt: 'Para famílias. Na Madeira convém planear bem por onde passar.', p: 145 },
+    { t: 0, n: 'Campervan', d: '2 a 3 pessoas · até 6 m', txt: 'A mais fácil de conduzir nas estradas estreitas da ilha.', p: PRECO.aluguer[0] },
+    { t: 1, n: 'Perfilada', d: '4 pessoas · 6 a 7,5 m', txt: 'Mais espaço e casa de banho a bordo. Algumas estradas de serra pedem cuidado.', p: PRECO.aluguer[1] },
+    { t: 2, n: 'Capuchinha', d: '5 a 6 pessoas · mais de 7,5 m', txt: 'Para famílias. Na Madeira convém planear bem por onde passar.', p: PRECO.aluguer[2] },
   ];
   function desenhoCarro(t) {
     const L_ = [92, 100, 106][t], cap = t === 2;
@@ -859,6 +1021,19 @@
         replanear([...S.B.map(b => b.z), el.value]); toast('Base acrescentada. Os dias foram redistribuídos.'); break;
       }
       case 'addPoi': adicionarPoi(id); break;
+      case 'porAqui': {
+        S.B.forEach(b => { b.x = b.x.filter(x => x !== id); b.d = b.d.map(d => d.filter(x => x !== id)); });
+        S.B[bi].d[di] = ordenarDia('Z' + S.B[bi].z, [...S.B[bi].d[di], id]);
+        atualizar(); toast(`${POI[id].n} entrou no dia.`); break;
+      }
+      case 'porBaseZ': replanear([...S.B.map(b => b.z), el.dataset.z]); toast('Base acrescentada. Os dias foram redistribuídos.'); break;
+      case 'orc': S.o = Math.max(0, +el.value || 0); atualizar(); break;
+      case 'passarNoite': {
+        const de = +el.dataset.de, para = +el.dataset.para;
+        S.B[de].n--; S.B[para].n++; normalizar(); arrumarExtras(de); arrumarExtras(para);
+        atualizar(); toast(`Uma noite passou para a base ${para + 1}. As datas das reservas mudaram.`); break;
+      }
+      case 'tam': S.t = UI.t = +el.dataset.t; renderFormulario(); construirCamadas(); atualizar(); toast(`Autocaravana: ${TAMANHOS[S.t].l}.`); break;
       case 'partilhar': partilhar(); break;
       case 'imprimir': window.print(); break;
       case 'editar': preencherFormulario(); $('#form').hidden = false; $('#form').scrollIntoView({ behavior: 'smooth' }); break;
@@ -871,7 +1046,7 @@
   }
   function replanear(zs) {
     const ps = zs.includes('ps');
-    const P = { s: S.s, e: addDias(S.s, totalNoites()), a: S.a, c: S.c, r: S.r, t: S.t, i: S.i, ps, nb: 0, zs: zs.filter(z => z !== 'ps') };
+    const P = { s: S.s, e: addDias(S.s, totalNoites()), a: S.a, c: S.c, r: S.r, t: S.t, i: S.i, ps, nb: 0, zs: zs.filter(z => z !== 'ps'), o: S.o, al: S.al };
     planear(P); atualizar(true);
   }
   function adicionarPoi(id) {
@@ -907,11 +1082,12 @@
     const tm = e.target.closest('[data-tam]'); if (tm) { UI.t = +tm.dataset.tam; renderFormulario(); if (!S) construirCamadas(); return; }
     const nb = e.target.closest('[data-nb]'); if (nb) { UI.nb = +nb.dataset.nb; renderFormulario(); return; }
     const el = e.target.closest('[data-acao]');
-    if (el && el.tagName !== 'SELECT') acao(el, e);
+    if (el && el.tagName !== 'SELECT' && el.tagName !== 'INPUT') acao(el, e);
   });
   document.addEventListener('change', e => {
     const el = e.target;
-    if (el.matches('select[data-acao]')) acao(el, e);
+    if (el.matches('select[data-acao], input[data-acao]')) acao(el, e);
+    if (el.closest('#form') && ['ini', 'fim', 'ps'].includes(el.name)) renderFormulario();
     if (el.matches('[data-camada]')) mostrarCamada(el.dataset.camada, el.checked);
     if (el.id === 'so24' || el.id === 'soCabe') construirCamadas();
   });
